@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinel HealthFlow — Predict · Prioritize · Prevent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --bg:#070B12; --bg-2:#0A0F18;
+  --surface:#0F1620; --surface-2:#141C29; --surface-3:#182233;
+  --border:#1E2A3D; --border-soft:#16202E;
+  --text:#E9EFF8; --text-dim:#93A5BE; --text-mute:#5A6C84;
+  --blue:#2F6FED; --blue-soft:#3D82FF; --cyan:#22D3EE; --emerald:#12B981;
+  --amber:#F5A524; --red:#F3454F; --violet:#8B6CF6;
+  --glow-blue: 0 0 0 1px rgba(47,111,237,.25), 0 8px 30px rgba(47,111,237,.10);
+  --glow-cyan: 0 0 0 1px rgba(34,211,238,.2), 0 8px 30px rgba(34,211,238,.08);
+  --radius:14px; --radius-sm:9px; --radius-lg:20px;
+  --font-display:'Space Grotesk',sans-serif; --font-body:'Inter',sans-serif; --font-mono:'JetBrains Mono',monospace;
+  --sidebar-w:236px;
+}
+[data-theme="light"]{
+  --bg:#F3F5F9; --bg-2:#EAEEF4;
+  --surface:#FFFFFF; --surface-2:#F7F9FC; --surface-3:#EFF3F8;
+  --border:#E1E7F0; --border-soft:#EAEEF4;
+  --text:#101826; --text-dim:#54637A; --text-mute:#8898AE;
+  --glow-blue: 0 0 0 1px rgba(47,111,237,.12), 0 8px 30px rgba(47,111,237,.08);
+  --glow-cyan: 0 0 0 1px rgba(34,211,238,.15), 0 8px 24px rgba(34,211,238,.08);
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{height:100%;}
+body{
+  background:
+    radial-gradient(1100px 600px at 85% -10%, rgba(47,111,237,.14), transparent 60%),
+    radial-gradient(900px 500px at -10% 10%, rgba(34,211,238,.08), transparent 55%),
+    var(--bg);
+  color:var(--text); font-family:var(--font-body); font-size:14px; line-height:1.5;
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  transition:background .3s ease, color .3s ease;
+}
+::selection{background:rgba(47,111,237,.35);}
+::-webkit-scrollbar{width:8px; height:8px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border); border-radius:8px;}
+a{color:inherit; text-decoration:none;}
+button{font-family:inherit; cursor:pointer;}
+h1,h2,h3,h4{font-family:var(--font-display); letter-spacing:-.01em;}
+.mono{font-family:var(--font-mono);}
+
+/* ---------- Layout ---------- */
+.app{display:flex; min-height:100vh;}
+.sidebar{
+  width:var(--sidebar-w); flex-shrink:0; position:fixed; top:0; left:0; bottom:0;
+  background:linear-gradient(180deg, var(--surface), var(--surface) 60%, var(--bg-2));
+  border-right:1px solid var(--border-soft); display:flex; flex-direction:column;
+  padding:22px 14px; z-index:50; transition:transform .25s ease;
+}
+.brand{display:flex; align-items:center; gap:10px; padding:4px 10px 22px 10px;}
+.brand-mark{
+  width:34px; height:34px; border-radius:10px; flex-shrink:0;
+  background:conic-gradient(from 220deg, var(--blue), var(--cyan), var(--blue));
+  display:flex; align-items:center; justify-content:center; box-shadow:var(--glow-blue);
+  position:relative;
+}
+.brand-mark::after{content:""; position:absolute; inset:3px; border-radius:7px; background:var(--surface); }
+.brand-mark svg{position:relative; z-index:1; width:17px; height:17px;}
+.brand-text{display:flex; flex-direction:column; line-height:1.15;}
+.brand-text b{font-family:var(--font-display); font-size:15px; font-weight:700; letter-spacing:-.01em;}
+.brand-text span{font-size:10px; color:var(--text-mute); font-family:var(--font-mono); letter-spacing:.06em; text-transform:uppercase;}
+
+.nav{display:flex; flex-direction:column; gap:2px; margin-top:6px; flex:1; overflow-y:auto;}
+.nav-item{
+  display:flex; align-items:center; gap:11px; padding:9px 12px; border-radius:10px;
+  color:var(--text-dim); font-size:13.5px; font-weight:500; position:relative; border:1px solid transparent;
+  transition:all .15s ease;
+}
+.nav-item svg{width:17px; height:17px; flex-shrink:0; opacity:.85;}
+.nav-item:hover{background:var(--surface-2); color:var(--text);}
+.nav-item.active{
+  background:linear-gradient(90deg, rgba(47,111,237,.16), rgba(34,211,238,.05));
+  color:var(--text); border-color:rgba(47,111,237,.25);
+}
+.nav-item.active svg{opacity:1; color:var(--cyan);}
+.nav-item.active::before{
+  content:""; position:absolute; left:-14px; top:50%; transform:translateY(-50%);
+  width:3px; height:16px; border-radius:3px; background:linear-gradient(180deg,var(--blue),var(--cyan));
+}
+.nav-section-label{font-size:10px; text-transform:uppercase; letter-spacing:.09em; color:var(--text-mute); padding:14px 12px 4px;}
+
+.sidebar-foot{border-top:1px solid var(--border-soft); padding-top:12px; margin-top:8px;}
+.sys-pill{display:flex; align-items:center; gap:7px; font-size:11px; color:var(--text-mute); padding:8px 10px; font-family:var(--font-mono);}
+.dot-live{width:6px; height:6px; border-radius:50%; background:var(--emerald); box-shadow:0 0 0 3px rgba(18,185,129,.18); animation:pulse-dot 2s infinite;}
+@keyframes pulse-dot{0%,100%{opacity:1;} 50%{opacity:.4;}}
+
+.main{margin-left:var(--sidebar-w); flex:1; min-width:0; display:flex; flex-direction:column;}
+.topbar{
+  height:64px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between;
+  padding:0 26px; border-bottom:1px solid var(--border-soft); position:sticky; top:0; z-index:40;
+  background:color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter:blur(14px);
+}
+.page-title-wrap{display:flex; flex-direction:column; gap:2px;}
+.page-title{font-family:var(--font-display); font-size:18px; font-weight:700;}
+.page-sub{font-size:11.5px; color:var(--text-mute); font-family:var(--font-mono);}
+.topbar-right{display:flex; align-items:center; gap:12px;}
+.search-box{
+  display:flex; align-items:center; gap:8px; background:var(--surface-2); border:1px solid var(--border);
+  border-radius:10px; padding:8px 12px; width:230px; color:var(--text-mute);
+}
+.search-box input{background:none; border:none; outline:none; color:var(--text); font-size:12.5px; width:100%;}
+.search-box svg{width:14px; height:14px; flex-shrink:0;}
+.icon-btn{
+  width:36px; height:36px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center; color:var(--text-dim); position:relative; transition:all .15s;
+}
+.icon-btn:hover{color:var(--text); border-color:rgba(47,111,237,.4);}
+.icon-btn svg{width:16px; height:16px;}
+.badge-dot{position:absolute; top:6px; right:6px; width:7px; height:7px; border-radius:50%; background:var(--red); box-shadow:0 0 0 2px var(--surface-2);}
+.avatar{
+  width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,var(--blue),var(--violet));
+  display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-weight:700; font-size:13px; color:#fff;
+}
+.clock{font-family:var(--font-mono); font-size:11.5px; color:var(--text-mute); display:flex; flex-direction:column; text-align:right; line-height:1.3;}
+.user-menu-wrap{position:relative;}
+.user-menu{
+  position:absolute; top:calc(100% + 10px); right:0; width:220px; z-index:60;
+  background:linear-gradient(180deg, var(--surface-2), var(--surface)); border:1px solid var(--border);
+  border-radius:var(--radius); box-shadow:0 12px 40px rgba(0,0,0,.35);
+  opacity:0; visibility:hidden; transform:translateY(-6px); transition:all .15s ease; overflow:hidden;
+}
+.user-menu.open{opacity:1; visibility:visible; transform:translateY(0);}
+.user-menu-head{display:flex; align-items:center; gap:10px; padding:12px; border-bottom:1px solid var(--border-soft);}
+.user-menu-info{display:flex; flex-direction:column; min-width:0;}
+.user-menu-name{font-size:12.5px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.user-menu-role{font-size:10.5px; color:var(--text-mute); font-family:var(--font-mono);}
+.user-menu-item{
+  display:flex; align-items:center; gap:9px; padding:11px 12px; font-size:12.5px; color:var(--text-dim);
+  transition:all .15s ease;
+}
+.user-menu-item svg{width:15px; height:15px;}
+.user-menu-item:hover{background:var(--surface-3); color:var(--red);}
+
+.content{padding:24px 26px 60px; max-width:1560px; width:100%; margin:0 auto;}
+.page{display:none; animation:fadein .35s ease;}
+.page.active{display:block;}
+@keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+/* ---------- Generic components ---------- */
+.card{
+  background:linear-gradient(180deg, var(--surface-2), var(--surface)); border:1px solid var(--border);
+  border-radius:var(--radius); padding:18px; position:relative; overflow:hidden;
+}
+.glass{
+  background:color-mix(in srgb, var(--surface-2) 70%, transparent); backdrop-filter:blur(16px);
+  border:1px solid var(--border);
+}
+.grid{display:grid; gap:16px;}
+.kpi-grid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));}
+.section-head{display:flex; align-items:center; justify-content:space-between; margin:30px 0 14px;}
+.section-head h3{font-size:15px; font-weight:700;}
+.section-head .sub{font-size:11.5px; color:var(--text-mute); margin-top:2px; font-family:var(--font-mono);}
+.pill{display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:100px; font-size:10.5px; font-weight:600; font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.03em;}
+.pill.crit{background:rgba(243,69,79,.13); color:#ff8288; border:1px solid rgba(243,69,79,.3);}
+.pill.high{background:rgba(245,165,36,.13); color:#ffb648; border:1px solid rgba(245,165,36,.3);}
+.pill.med{background:rgba(34,211,238,.12); color:#5fe4f7; border:1px solid rgba(34,211,238,.28);}
+.pill.low{background:rgba(18,185,129,.13); color:#3fdba4; border:1px solid rgba(18,185,129,.3);}
+.pill.neutral{background:var(--surface-3); color:var(--text-dim); border:1px solid var(--border);}
+.btn{
+  display:inline-flex; align-items:center; gap:7px; padding:9px 15px; border-radius:10px; font-size:12.5px; font-weight:600;
+  border:1px solid var(--border); background:var(--surface-2); color:var(--text); transition:all .15s; position:relative; overflow:hidden;
+}
+.btn svg{width:14px; height:14px;}
+.btn:hover{border-color:rgba(47,111,237,.4); transform:translateY(-1px);}
+.btn-primary{background:linear-gradient(135deg,var(--blue),#5b8bff); border:none; color:#fff; box-shadow:var(--glow-blue);}
+.btn-primary:hover{box-shadow:0 8px 24px rgba(47,111,237,.35);}
+.btn-ghost{background:transparent;}
+.btn-danger{background:rgba(243,69,79,.12); border-color:rgba(243,69,79,.3); color:#ff8288;}
+.btn-success{background:rgba(18,185,129,.12); border-color:rgba(18,185,129,.3); color:#3fdba4;}
+.btn-sm{padding:6px 11px; font-size:11.5px; border-radius:8px;}
+.ripple{position:relative; overflow:hidden;}
+
+input,select,textarea{
+  font-family:inherit; background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+  border-radius:9px; padding:10px 12px; font-size:13px; outline:none; width:100%; transition:border-color .15s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);}
+label{font-size:11.5px; color:var(--text-dim); font-weight:600; margin-bottom:6px; display:block; text-transform:uppercase; letter-spacing:.03em;}
+.field{margin-bottom:14px;}
+.checkbox-row{display:flex; align-items:center; gap:8px; padding:9px 0;}
+.checkbox-row input{width:16px; height:16px;}
+
+.skeleton{background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface-3) 50%,var(--surface-2) 75%); background-size:200% 100%; animation:shimmer 1.4s infinite; border-radius:8px;}
+@keyframes shimmer{0%{background-position:200% 0;} 100%{background-position:-200% 0;}}
+
+/* KPI card */
+.kpi-card{cursor:default;}
+.kpi-top{display:flex; align-items:flex-start; justify-content:space-between;}
+.kpi-icon{width:34px; height:34px; border-radius:9px; display:flex; align-items:center; justify-content:center;}
+.kpi-icon svg{width:16px; height:16px;}
+.kpi-val{font-family:var(--font-display); font-size:28px; font-weight:700; margin-top:14px; letter-spacing:-.02em;}
+.kpi-label{font-size:11.5px; color:var(--text-mute); margin-top:3px;}
+.kpi-trend{font-size:10.5px; margin-top:8px; display:flex; align-items:center; gap:4px; font-family:var(--font-mono);}
+
+/* AI insight panel */
+.insight-card{border-radius:12px; padding:13px 14px; border:1px solid var(--border); background:var(--surface-2); margin-bottom:10px; position:relative;}
+.insight-card::before{content:""; position:absolute; left:0; top:0; bottom:0; width:3px; border-radius:3px 0 0 3px;}
+.insight-card.type-crit::before{background:var(--red);}
+.insight-card.type-warn::before{background:var(--amber);}
+.insight-card.type-info::before{background:var(--cyan);}
+.insight-head{display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin-bottom:5px;}
+.insight-head svg{width:12px; height:12px;}
+.insight-body{font-size:12.5px; color:var(--text-dim); line-height:1.5;}
+
+/* Table */
+.table-wrap{border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; background:var(--surface);}
+table{width:100%; border-collapse:collapse; font-size:12.5px;}
+thead tr{background:var(--surface-2);}
+th{text-align:left; padding:11px 14px; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-mute); font-weight:600; border-bottom:1px solid var(--border); white-space:nowrap;}
+td{padding:10px 14px; border-bottom:1px solid var(--border-soft); vertical-align:middle;}
+tbody tr{transition:background .12s;}
+tbody tr:hover{background:var(--surface-2); cursor:pointer;}
+tbody tr:last-child td{border-bottom:none;}
+.pt-name-cell{display:flex; align-items:center; gap:10px;}
+.pt-avatar{width:30px; height:30px; border-radius:8px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; font-family:var(--font-display); color:#fff;}
+.risk-bar-wrap{width:64px; height:5px; border-radius:4px; background:var(--surface-3); overflow:hidden;}
+.risk-bar-fill{height:100%; border-radius:4px;}
+
+/* Kanban */
+.kanban{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; align-items:start;}
+.kcol{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:12px; min-height:200px;}
+.kcol-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; padding:0 2px;}
+.kcol-head-l{display:flex; align-items:center; gap:7px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.03em;}
+.kcount{font-size:10.5px; font-family:var(--font-mono); background:var(--surface-3); padding:2px 7px; border-radius:100px; color:var(--text-dim);}
+.kcard{background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:11px; margin-bottom:9px; transition:transform .15s;}
+.kcard:hover{transform:translateY(-2px); border-color:rgba(47,111,237,.35);}
+.kcard-top{display:flex; align-items:center; justify-content:between; gap:8px; margin-bottom:8px;}
+.kcard-name{font-size:12.5px; font-weight:600;}
+.kcard-meta{font-size:10.5px; color:var(--text-mute); margin-top:2px; font-family:var(--font-mono);}
+.kcard-vitals{display:flex; gap:10px; margin:9px 0; font-size:10.5px; color:var(--text-dim); font-family:var(--font-mono);}
+.kcard-actions{display:flex; gap:6px; margin-top:9px;}
+
+/* Digital Twin map */
+.twin-hero{
+  border-radius:var(--radius-lg); border:1px solid var(--border); padding:22px;
+  background:radial-gradient(700px 300px at 20% 0%, rgba(47,111,237,.14), transparent), var(--surface);
+  margin-bottom:20px;
+}
+.twin-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:14px; margin-top:18px;}
+.dept-tile{
+  border-radius:13px; border:1px solid var(--border); background:var(--surface-2); padding:14px; cursor:pointer;
+  transition:all .18s ease; position:relative; overflow:hidden;
+}
+.dept-tile:hover{transform:translateY(-3px); box-shadow:0 10px 26px rgba(0,0,0,.25);}
+.dept-tile-top{display:flex; align-items:center; justify-content:space-between;}
+.dept-status-dot{width:9px; height:9px; border-radius:50%; position:relative;}
+.dept-status-dot::after{content:""; position:absolute; inset:-4px; border-radius:50%; border:1px solid currentColor; opacity:.35; animation:ring 2s infinite;}
+@keyframes ring{0%{transform:scale(.7); opacity:.5;} 100%{transform:scale(1.6); opacity:0;}}
+.dept-name{font-family:var(--font-display); font-weight:700; font-size:13.5px; margin-top:10px;}
+.dept-occ-row{display:flex; align-items:baseline; gap:5px; margin-top:9px;}
+.dept-occ-num{font-family:var(--font-mono); font-size:20px; font-weight:600;}
+.dept-occ-cap{font-size:11px; color:var(--text-mute); font-family:var(--font-mono);}
+.dept-bar{height:5px; border-radius:4px; background:var(--surface-3); margin-top:9px; overflow:hidden;}
+.dept-bar-fill{height:100%; border-radius:4px; transition:width .6s ease;}
+.dept-foot{display:flex; justify-content:space-between; margin-top:10px; font-size:10.5px; color:var(--text-mute); font-family:var(--font-mono);}
+
+.sim-overlay{
+  position:fixed; inset:0; background:rgba(5,8,13,.82); backdrop-filter:blur(6px); z-index:200;
+  display:none; align-items:center; justify-content:center; flex-direction:column;
+}
+.sim-overlay.active{display:flex;}
+.sim-ring{width:88px; height:88px; border-radius:50%; border:3px solid var(--border); border-top-color:var(--cyan); animation:spin 1s linear infinite; margin-bottom:26px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.sim-text{font-family:var(--font-mono); font-size:13px; color:var(--text-dim); letter-spacing:.02em;}
+
+/* Modal / Slideover */
+.overlay-bg{position:fixed; inset:0; background:rgba(5,8,13,.6); backdrop-filter:blur(3px); z-index:150; opacity:0; pointer-events:none; transition:opacity .2s;}
+.overlay-bg.active{opacity:1; pointer-events:auto;}
+.slideover{
+  position:fixed; top:0; right:0; bottom:0; width:440px; max-width:92vw; background:var(--surface); border-left:1px solid var(--border);
+  z-index:160; transform:translateX(100%); transition:transform .28s cubic-bezier(.2,.8,.3,1); overflow-y:auto; box-shadow:-20px 0 60px rgba(0,0,0,.35);
+}
+.slideover.active{transform:translateX(0);}
+.modal-center{
+  position:fixed; top:50%; left:50%; transform:translate(-50%,-48%); width:560px; max-width:92vw; max-height:86vh; overflow-y:auto;
+  background:var(--surface); border:1px solid var(--border); border-radius:18px; z-index:160; opacity:0; pointer-events:none; transition:all .22s;
+}
+.modal-center.active{opacity:1; pointer-events:auto; transform:translate(-50%,-50%);}
+.modal-head{display:flex; align-items:center; justify-content:space-between; padding:18px 20px; border-bottom:1px solid var(--border-soft); position:sticky; top:0; background:var(--surface); z-index:2;}
+.modal-body{padding:20px;}
+.close-x{width:30px; height:30px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--text-dim);}
+.close-x svg{width:14px; height:14px;}
+
+/* Vitals grid */
+.vitals-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin:14px 0;}
+.vital-box{background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:11px;}
+.vital-box .v-label{font-size:10px; color:var(--text-mute); text-transform:uppercase; letter-spacing:.04em;}
+.vital-box .v-val{font-family:var(--font-mono); font-size:17px; font-weight:600; margin-top:4px;}
+.vital-box .v-unit{font-size:10px; color:var(--text-mute); margin-left:3px;}
+
+/* Circular progress */
+.circprog{position:relative; width:88px; height:88px; margin:0 auto;}
+.circprog svg{transform:rotate(-90deg);}
+.circprog-val{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column;}
+.circprog-val b{font-family:var(--font-mono); font-size:15px;}
+.circprog-val span{font-size:9px; color:var(--text-mute);}
+.resource-card{text-align:center;}
+.resource-card .r-title{font-size:12px; font-weight:600; margin-top:10px;}
+.resource-card .r-sub{font-size:10.5px; color:var(--text-mute); font-family:var(--font-mono); margin-top:2px;}
+
+/* Follow-up cards */
+.fu-cols{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+.fu-card{background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:11px; margin-bottom:9px;}
+.fu-top{display:flex; justify-content:space-between; align-items:center;}
+.fu-name{font-size:12.5px; font-weight:600;}
+.fu-meta{font-size:10.5px; color:var(--text-mute); margin-top:4px; font-family:var(--font-mono);}
+.fu-actions{display:flex; gap:6px; margin-top:9px;}
+
+/* Toast */
+.toast-stack{position:fixed; bottom:22px; right:22px; z-index:300; display:flex; flex-direction:column; gap:10px;}
+.toast{
+  background:var(--surface-2); border:1px solid var(--border); border-radius:11px; padding:12px 15px; min-width:280px; max-width:340px;
+  display:flex; gap:10px; align-items:flex-start; box-shadow:0 14px 34px rgba(0,0,0,.35); animation:toastin .25s ease;
+}
+@keyframes toastin{from{opacity:0; transform:translateX(30px);} to{opacity:1; transform:translateX(0);}}
+.toast-icon{width:26px; height:26px; border-radius:7px; flex-shrink:0; display:flex; align-items:center; justify-content:center;}
+.toast-icon svg{width:13px; height:13px;}
+.toast-title{font-size:12px; font-weight:700;}
+.toast-msg{font-size:11.5px; color:var(--text-dim); margin-top:2px;}
+
+/* FAB + chat */
+.fab{
+  position:fixed; bottom:26px; right:26px; width:56px; height:56px; border-radius:16px; z-index:120;
+  background:linear-gradient(135deg,var(--blue),var(--cyan)); display:flex; align-items:center; justify-content:center;
+  box-shadow:0 10px 30px rgba(47,111,237,.4); border:none; color:#fff;
+}
+.fab svg{width:22px; height:22px;}
+.fab .pulse-badge{position:absolute; top:-3px; right:-3px; width:14px; height:14px; background:var(--red); border-radius:50%; border:2px solid var(--bg); font-size:8px; display:flex; align-items:center; justify-content:center; font-family:var(--font-mono);}
+.chat-panel{
+  position:fixed; bottom:96px; right:26px; width:370px; max-width:90vw; height:520px; max-height:70vh; background:var(--surface);
+  border:1px solid var(--border); border-radius:18px; z-index:121; display:flex; flex-direction:column; overflow:hidden;
+  transform:scale(.9) translateY(20px); opacity:0; pointer-events:none; transition:all .2s; box-shadow:0 24px 60px rgba(0,0,0,.4);
+}
+.chat-panel.active{transform:scale(1) translateY(0); opacity:1; pointer-events:auto;}
+.chat-head{padding:14px 16px; border-bottom:1px solid var(--border-soft); display:flex; align-items:center; gap:10px; background:var(--surface-2);}
+.chat-head b{font-size:13px;}
+.chat-head span{font-size:10.5px; color:var(--emerald); font-family:var(--font-mono);}
+.chat-body{flex:1; overflow-y:auto; padding:14px 16px; display:flex; flex-direction:column; gap:10px;}
+.msg{max-width:82%; padding:9px 12px; border-radius:12px; font-size:12.5px; line-height:1.5;}
+.msg.bot{background:var(--surface-2); border:1px solid var(--border); align-self:flex-start; border-bottom-left-radius:4px;}
+.msg.user{background:linear-gradient(135deg,var(--blue),#5b8bff); color:#fff; align-self:flex-end; border-bottom-right-radius:4px;}
+.chat-suggest{display:flex; flex-wrap:wrap; gap:6px; padding:0 16px 12px;}
+.chat-chip{font-size:11px; padding:6px 10px; border-radius:100px; background:var(--surface-2); border:1px solid var(--border); color:var(--text-dim);}
+.chat-input-row{display:flex; gap:8px; padding:12px; border-top:1px solid var(--border-soft);}
+.chat-input-row input{flex:1;}
+.chat-send{width:38px; height:38px; border-radius:9px; background:var(--blue); border:none; color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+.chat-send svg{width:15px; height:15px;}
+
+/* Risk prediction result */
+.gauge-wrap{display:flex; align-items:center; gap:22px; flex-wrap:wrap;}
+.gauge{position:relative; width:150px; height:150px;}
+.gauge svg{transform:rotate(-90deg);}
+.gauge-num{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+.gauge-num b{font-family:var(--font-display); font-size:34px;}
+.gauge-num span{font-size:10px; color:var(--text-mute); text-transform:uppercase; letter-spacing:.05em;}
+.explain-row{display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--border-soft);}
+.explain-row:last-child{border-bottom:none;}
+.explain-dot{width:7px; height:7px; border-radius:50%; margin-top:5px; flex-shrink:0;}
+
+/* charts container */
+.chart-box{position:relative; height:230px;}
+.chart-box.sm{height:170px;}
+.two-col{display:grid; grid-template-columns:2fr 1fr; gap:16px;}
+.three-col{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+
+/* responsive */
+.hamburger{display:none; width:36px; height:36px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); align-items:center; justify-content:center;}
+.hamburger svg{width:16px; height:16px;}
+@media(max-width:980px){
+  .sidebar{transform:translateX(-100%);}
+  .sidebar.open{transform:translateX(0);}
+  .main{margin-left:0;}
+  .hamburger{display:flex;}
+  .search-box{display:none;}
+  .kanban{grid-template-columns:1fr; }
+  .fu-cols{grid-template-columns:repeat(2,1fr);}
+  .two-col,.three-col{grid-template-columns:1fr;}
+}
+@media(max-width:560px){
+  .content{padding:16px;}
+  .fu-cols{grid-template-columns:1fr;}
+  .slideover{width:100vw;}
+}
+.empty-state{text-align:center; padding:50px 20px; color:var(--text-mute);}
+.empty-state svg{width:38px; height:38px; margin-bottom:12px; opacity:.5;}
+.disclaimer{font-size:10.5px; color:var(--text-mute); font-style:italic; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);}
+
+/* ---------------- LOGIN ---------------- */
+.login-screen{
+  position:fixed; inset:0; z-index:500; display:flex; align-items:center; justify-content:center;
+  background:
+    radial-gradient(1200px 700px at 80% -10%, rgba(47,111,237,.22), transparent 60%),
+    radial-gradient(900px 600px at 5% 110%, rgba(34,211,238,.14), transparent 55%),
+    var(--bg);
+  padding:24px; transition:opacity .45s ease, visibility .45s ease;
+  overflow-y:auto;
+}
+.login-screen.hidden{opacity:0; visibility:hidden; pointer-events:none;}
+.login-grid-bg{position:absolute; inset:0; z-index:0; opacity:.35;
+  background-image:linear-gradient(var(--border-soft) 1px, transparent 1px), linear-gradient(90deg, var(--border-soft) 1px, transparent 1px);
+  background-size:42px 42px; mask-image:radial-gradient(700px 500px at 50% 40%, #000, transparent 80%);
+}
+.login-wrap{position:relative; z-index:1; width:100%; max-width:960px; display:grid; grid-template-columns:1.1fr 1fr; border-radius:22px; overflow:hidden; border:1px solid var(--border); box-shadow:0 40px 90px rgba(0,0,0,.45);}
+.login-side{
+  background:linear-gradient(160deg, #0B1220, #0E1626 55%, #0A2338); padding:44px 40px; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden;
+}
+.login-side::before{content:""; position:absolute; width:340px; height:340px; border-radius:50%; background:radial-gradient(circle, rgba(47,111,237,.35), transparent 70%); top:-140px; right:-140px;}
+.login-side::after{content:""; position:absolute; width:260px; height:260px; border-radius:50%; background:radial-gradient(circle, rgba(34,211,238,.25), transparent 70%); bottom:-100px; left:-80px;}
+.login-side-top{position:relative; z-index:1;}
+.login-brand{display:flex; align-items:center; gap:10px; margin-bottom:46px;}
+.login-tagline{font-family:var(--font-display); font-size:26px; font-weight:700; color:#fff; line-height:1.3; max-width:340px;}
+.login-tagline span{background:linear-gradient(90deg,var(--cyan),#8ee9f7); -webkit-background-clip:text; background-clip:text; color:transparent;}
+.login-sub{font-size:12.5px; color:#9DB0C8; margin-top:14px; max-width:320px; line-height:1.7;}
+.login-stats{position:relative; z-index:1; display:flex; gap:26px; margin-top:30px;}
+.login-stat b{font-family:var(--font-mono); font-size:19px; color:#fff; display:block;}
+.login-stat span{font-size:10px; color:#8298B4; text-transform:uppercase; letter-spacing:.05em;}
+.login-live{position:relative; z-index:1; display:flex; align-items:center; gap:8px; font-size:11px; color:#7FE3B4; font-family:var(--font-mono); margin-top:36px;}
+
+.login-form-col{background:var(--surface); padding:44px 40px; display:flex; flex-direction:column; justify-content:center;}
+.login-form-col h2{font-size:20px; margin-bottom:6px;}
+.login-form-col .lf-sub{font-size:12.5px; color:var(--text-mute); margin-bottom:26px;}
+.role-select{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px;}
+.role-opt{border:1px solid var(--border); background:var(--surface-2); border-radius:10px; padding:10px 6px; text-align:center; font-size:11px; font-weight:600; color:var(--text-dim); cursor:pointer; transition:all .15s;}
+.role-opt.active{border-color:var(--blue); color:var(--text); background:linear-gradient(180deg, rgba(47,111,237,.14), rgba(47,111,237,.04)); box-shadow:var(--glow-blue);}
+.login-err{display:none; font-size:11.5px; color:#ff8288; background:rgba(243,69,79,.1); border:1px solid rgba(243,69,79,.3); padding:9px 11px; border-radius:9px; margin-bottom:14px; align-items:center; gap:7px;}
+.login-err svg{width:13px; height:13px; flex-shrink:0;}
+.login-err.show{display:flex;}
+.lf-row-between{display:flex; align-items:center; justify-content:space-between; margin:2px 0 18px;}
+.remember-row{display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--text-dim);}
+.remember-row input{width:14px; height:14px;}
+.forgot-link{font-size:11.5px; color:var(--cyan);}
+.login-divider{display:flex; align-items:center; gap:10px; margin:18px 0; font-size:10.5px; color:var(--text-mute); text-transform:uppercase; letter-spacing:.05em;}
+.login-divider::before,.login-divider::after{content:""; flex:1; height:1px; background:var(--border);}
+.demo-hint{font-size:11px; color:var(--text-mute); text-align:center; margin-top:16px; font-family:var(--font-mono); line-height:1.6;}
+.demo-hint b{color:var(--text-dim);}
+@media(max-width:760px){ .login-wrap{grid-template-columns:1fr;} .login-side{display:none;} }
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-grid-bg"></div>
+  <div class="login-wrap">
+    <div class="login-side">
+      <div class="login-side-top">
+        <div class="login-brand">
+          <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+          <div class="brand-text"><b style="color:#fff;">SENTINEL</b><span>HealthFlow</span></div>
+        </div>
+        <div class="login-tagline">Predict. Prioritize. <span>Prevent.</span></div>
+        <div class="login-sub">The AI decision-support platform that tells hospitals what's about to happen — not just what already did.</div>
+        <div class="login-stats">
+          <div class="login-stat"><b>150</b><span>Patients tracked</span></div>
+          <div class="login-stat"><b>10</b><span>Departments</span></div>
+          <div class="login-stat"><b>24/7</b><span>Live monitoring</span></div>
+        </div>
+      </div>
+      <div class="login-live"><span class="dot-live"></span> Digital Twin synced · all systems operational</div>
+    </div>
+    <div class="login-form-col">
+      <h2>Welcome back</h2>
+      <div class="lf-sub">Sign in to your hospital command center.</div>
+
+      <div class="login-err" id="loginErr">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Please enter both an email and password to continue.
+      </div>
+
+      <div class="field">
+        <label>Sign in as</label>
+        <div class="role-select" id="roleSelect">
+          <div class="role-opt active" data-role="Doctor">Doctor</div>
+          <div class="role-opt" data-role="Admin">Admin</div>
+          <div class="role-opt" data-role="Nurse">Nurse</div>
+        </div>
+      </div>
+      <div class="field"><label>Email</label><input id="loginEmail" type="email" placeholder="you@sentinelhealth.io" value="dr.sharma@sentinelhealth.io"></div>
+      <div class="field"><label>Password</label><input id="loginPass" type="password" placeholder="••••••••" value="sentinel123"></div>
+      <div class="lf-row-between">
+        <label class="remember-row"><input type="checkbox" checked> Remember me</label>
+        <a class="forgot-link" href="javascript:void(0)" onclick="toast('Reset link sent','Check your inbox for password reset instructions.','info')">Forgot password?</a>
+      </div>
+      <button class="btn btn-primary" id="loginBtn" style="width:100%;justify-content:center;padding:12px;">Sign In</button>
+      <div class="login-divider">or</div>
+      <button class="btn" id="guestBtn" style="width:100%;justify-content:center;padding:11px;">Continue as Guest</button>
+      <div class="demo-hint">Demo environment · <b>any email &amp; password works</b><br>All data shown is simulated for demonstration.</div>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+      <div class="brand-text"><b>SENTINEL</b><span>HealthFlow</span></div>
+    </div>
+    <nav class="nav" id="navList"></nav>
+    <div class="sidebar-foot">
+      <div class="sys-pill"><span class="dot-live"></span> All systems operational</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="hamburger" id="hamburgerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+        <div class="page-title-wrap">
+          <div class="page-title" id="pageTitle">Dashboard</div>
+          <div class="page-sub" id="pageSub">real-time hospital intelligence</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input placeholder="Search patients, doctors…" id="globalSearch"></div>
+        <div class="clock" id="clockBox"></div>
+        <button class="icon-btn" id="themeToggle" title="Toggle theme">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button class="icon-btn" id="notifBtn"><span class="badge-dot"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+        <div class="user-menu-wrap" id="userMenuWrap">
+          <div class="avatar" id="userAvatar" onclick="toggleUserMenu()" style="cursor:pointer;">DR</div>
+          <div class="user-menu" id="userMenu">
+            <div class="user-menu-head">
+              <div class="avatar" id="userMenuAvatar" style="width:32px;height:32px;font-size:11px;">DR</div>
+              <div class="user-menu-info">
+                <div class="user-menu-name" id="userMenuName">Guest User</div>
+                <div class="user-menu-role" id="userMenuRole">Guest</div>
+              </div>
+            </div>
+            <div class="user-menu-item" onclick="logout()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span>Log out</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="page active" id="page-dashboard"></div>
+      <div class="page" id="page-patients"></div>
+      <div class="page" id="page-risk"></div>
+      <div class="page" id="page-queue"></div>
+      <div class="page" id="page-twin"></div>
+      <div class="page" id="page-resources"></div>
+      <div class="page" id="page-referrals"></div>
+      <div class="page" id="page-followups"></div>
+      <div class="page" id="page-analytics"></div>
+      <div class="page" id="page-settings"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Overlays -->
+<div class="overlay-bg" id="overlayBg"></div>
+<div class="slideover" id="patientSlideover"></div>
+<div class="modal-center" id="deptModal"></div>
+<div class="sim-overlay" id="simOverlay">
+  <div class="sim-ring"></div>
+  <div class="sim-text" id="simText">Initializing…</div>
+</div>
+
+<!-- FAB + Chat -->
+<div class="chat-panel" id="chatPanel"></div>
+<button class="fab" id="chatFab"><span class="pulse-badge">AI</span>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+</button>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+/* ============================================================
+   SENTINEL HEALTHFLOW — Investor-ready mock healthcare SaaS
+   All data is procedurally generated mock data. No backend.
+   ============================================================ */
+
+/* ---------------- ICONS (inline SVG path sets) ---------------- */
+const ICON = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  pulse: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.5" fill="currentColor" stroke="none"/>',
+  cube: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
+  box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
+  shuffle: '<polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/>',
+  bar: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+  chat: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  bed: '<path d="M3 18v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7"/><path d="M3 14h18"/><path d="M7 9V6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v3"/><line x1="3" y1="21" x2="3" y2="18"/><line x1="21" y1="21" x2="21" y2="18"/>',
+  wind: '<path d="M9.59 4.59A2 2 0 1 1 11 8H2"/><path d="M12.59 19.41A2 2 0 1 0 14 16H2"/><path d="M17.73 7.73A2.5 2.5 0 1 1 19.5 12H2"/>',
+  ambulance: '<path d="M10 10H6"/><path d="M8 8v4"/><path d="M2 12h1"/><rect x="1" y="8" width="14" height="9" rx="1"/><path d="M15 12h4l3 3v3h-7z"/><circle cx="6" cy="19" r="2"/><circle cx="17" cy="19" r="2"/>',
+  droplet: '<path d="M12 2.69s-6 6.5-6 10.85a6 6 0 0 0 12 0c0-4.35-6-10.85-6-10.85z"/>',
+  pill: '<path d="M10.5 20.5 3.5 13.5a5 5 0 1 1 7-7l7 7a5 5 0 1 1-7 7z"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/>',
+  send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+  x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+  heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+  arrow: '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+  map: '<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>',
+  moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+  sun: '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
+  clip: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
+  activityLine: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+  building: '<rect x="4" y="2" width="16" height="20" rx="1"/><line x1="9" y1="6" x2="9" y2="6.01"/><line x1="15" y1="6" x2="15" y2="6.01"/><line x1="9" y1="10" x2="9" y2="10.01"/><line x1="15" y1="10" x2="15" y2="10.01"/><line x1="9" y1="14" x2="9" y2="14.01"/><line x1="15" y1="14" x2="15" y2="14.01"/><line x1="9" y1="18" x2="15" y2="18"/>',
+  clockI: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'
+};
+function icon(name, cls){ return `<svg class="${cls||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[name]}</svg>`; }
+
+/* ---------------- MOCK DATA GENERATION ---------------- */
+const FIRST=["Aarav","Vivaan","Aditya","Ishaan","Rohan","Kabir","Ananya","Diya","Saanvi","Myra","Priya","Neha","Kavya","Riya","Arjun","Vikram","Sanjay","Rahul","Meera","Pooja","James","Olivia","Liam","Emma","Noah","Ava","Ethan","Sophia","Lucas","Mia","Mason","Grace","Daniel","Chloe","Henry","Zoe","Leo","Nora","Owen","Ruby","Farhan","Ayesha","Zoya","Imran","Sara","Wei","Ling","Chen","Yuki","Haruto"];
+const LAST=["Sharma","Verma","Iyer","Nair","Gupta","Reddy","Khan","Mehta","Kapoor","Joshi","Bose","Rao","Chatterjee","Malhotra","Desai","Singh","Kulkarni","Pillai","Bhatt","Menon","Smith","Johnson","Brown","Davis","Wilson","Clark","Lewis","Walker","Young","Allen","Chang","Wong","Lee","Kim","Tanaka","Suzuki"];
+const DEPTS_LIST=[
+  {name:"Emergency",cap:60,color:"red",icon:"zap"},
+  {name:"ICU",cap:40,color:"red",icon:"pulse"},
+  {name:"Ward A",cap:80,color:"cyan",icon:"bed"},
+  {name:"Ward B",cap:80,color:"cyan",icon:"bed"},
+  {name:"Ward C",cap:70,color:"cyan",icon:"bed"},
+  {name:"Radiology",cap:20,color:"violet",icon:"activityLine"},
+  {name:"Laboratory",cap:25,color:"violet",icon:"clip"},
+  {name:"Operation Theatre",cap:12,color:"amber",icon:"heart"},
+  {name:"Reception",cap:30,color:"emerald",icon:"building"},
+  {name:"Pharmacy",cap:15,color:"emerald",icon:"pill"}
+];
+const SYMPTOMS=["Chest pain","Shortness of breath","Fever","Persistent cough","Abdominal pain","Dizziness","Severe headache","Fatigue","Nausea","Joint pain","Irregular heartbeat","Vomiting","Confusion","Elevated BP","Low oxygen"];
+const MEDS=["Metformin","Lisinopril","Atorvastatin","Amlodipine","Metoprolol","Albuterol","Insulin Glargine","Aspirin","Omeprazole","Losartan"];
+const SPECIALTIES=["Cardiology","Pulmonology","Neurology","Orthopedics","General Medicine","Emergency Medicine","Nephrology","Endocrinology","Radiology","Anesthesiology"];
+const STATUSES=["Available","In Surgery","On Call","Off Duty"];
+const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+const uid=(p,n,len)=>p+String(n).padStart(len,'0');
+
+function genDoctors(n){
+  const arr=[];
+  for(let i=1;i<=n;i++){
+    const spec=pick(SPECIALTIES);
+    arr.push({
+      id:uid("DOC",i,3), name:(Math.random()>0.5?"Dr. ":"Dr. ")+pick(FIRST)+" "+pick(LAST),
+      specialty:spec, status:pick(STATUSES), dept:pick(DEPTS_LIST).name,
+      patients:rand(2,14), rating:(4+Math.random()*0.9).toFixed(1)
+    });
+  }
+  return arr;
+}
+
+function genPatients(n,doctors){
+  const arr=[];
+  for(let i=1;i<=n;i++){
+    const age=rand(1,92);
+    const gender=pick(["Male","Female"]);
+    const hr=rand(52,138), sbp=rand(88,182), dbp=rand(56,110), temp=(97+Math.random()*5.5).toFixed(1), rr=rand(10,32), spo2=rand(84,100);
+    const diabetes=Math.random()<0.22, hyper=Math.random()<0.28, smoking=Math.random()<0.17;
+    const symCount=rand(1,4);
+    const syms=[...new Set(Array.from({length:symCount},()=>pick(SYMPTOMS)))];
+    let score=10;
+    score += age>65?18:age>45?9:age<5?12:2;
+    score += hr>100?12:hr<60?8:0;
+    score += (sbp>150||sbp<95)?14:sbp>135?6:0;
+    score += Number(temp)>100.4?9:0;
+    score += (rr>22||rr<11)?10:0;
+    score += spo2<92?20:spo2<95?10:0;
+    score += diabetes?7:0; score+=hyper?6:0; score+=smoking?6:0;
+    score += syms.length*3;
+    score = Math.min(98, Math.max(4, Math.round(score + rand(-5,5))));
+    const priority = score>=78?"Critical":score>=58?"High":score>=34?"Medium":"Low";
+    const dept = priority==="Critical" ? pick(["Emergency","ICU"]) : priority==="High" ? pick(["ICU","Ward A","Emergency"]) : pick(DEPTS_LIST.slice(2,5)).name;
+    const doc = pick(doctors);
+    const status = pick(["Admitted","Under Observation","Stable","Discharged Soon","Awaiting Test"]);
+    arr.push({
+      id:uid("PT",i,4), name:pick(FIRST)+" "+pick(LAST), age, gender, dept, doctor:doc.name,
+      status, riskScore:score, priority, hr,sbp,dbp,temp,rr,spo2,
+      diabetes,hyper,smoking, symptoms:syms, meds:[...new Set(Array.from({length:rand(1,3)},()=>pick(MEDS)))],
+      admitted:`${rand(1,28)} Jul 2026`, weight:rand(45,95), height:rand(150,190),
+      color: score>=78?"var(--red)":score>=58?"var(--amber)":score>=34?"var(--cyan)":"var(--emerald)"
+    });
+  }
+  return arr.sort((a,b)=>b.riskScore-a.riskScore);
+}
+
+function genDepartments(){
+  return DEPTS_LIST.map((d,idx)=>{
+    const occ = Math.round(d.cap * (0.45+Math.random()*0.55));
+    const pct = Math.min(100,Math.round(occ/d.cap*100));
+    const status = pct>95?"red":pct>85?"orange":pct>70?"yellow":"green";
+    return {
+      ...d, id:uid("DEPT",idx+1,2), occupancy:occ, pct,
+      doctors:rand(2,9), nurses:rand(4,16),
+      equipment:[
+        {name:"Ventilators", status: pct>90?"Low Stock":"Operational", count:rand(2,12)},
+        {name:"Monitors", status:"Operational", count:rand(6,20)},
+        {name:"Defibrillators", status: Math.random()>0.85?"Maintenance":"Operational", count:rand(1,5)},
+      ],
+      status
+    };
+  });
+}
+
+function genReferrals(n,patients,doctors){
+  const arr=[];
+  for(let i=1;i<=n;i++){
+    const p=pick(patients);
+    const from=pick(DEPTS_LIST).name; let to=pick(DEPTS_LIST).name;
+    while(to===from) to=pick(DEPTS_LIST).name;
+    arr.push({
+      id:uid("REF",i,3), patient:p.name, patientId:p.id, from, to, doctor:pick(doctors).name,
+      priority:pick(["Critical","High","Medium","Low"]), reason:pick(SYMPTOMS)+" — specialist evaluation required",
+      status:pick(["Pending","Approved","Rejected","Completed"]), date:`${rand(1,13)} Jul 2026`
+    });
+  }
+  return arr;
+}
+
+function genFollowups(n,patients){
+  const arr=[];
+  const buckets=["Today","Upcoming","Missed","Completed"];
+  for(let i=1;i<=n;i++){
+    const p=pick(patients);
+    arr.push({
+      id:uid("FU",i,3), patient:p.name, patientId:p.id, doctor:p.doctor, dept:p.dept,
+      bucket:pick(buckets), type:pick(["In-person","Teleconsultation"]),
+      time:`${rand(9,17)}:${pick(["00","15","30","45"])}`, date:`${rand(1,20)} Jul 2026`
+    });
+  }
+  return arr;
+}
+
+/* ---------------- STATE ---------------- */
+const STATE = {
+  page:'dashboard', theme:'dark',
+  doctors:[], patients:[], departments:[], referrals:[], followups:[],
+  patientFilter:{search:'',dept:'All',priority:'All'},
+  queueBucket:{Critical:[],High:[],Medium:[],Low:[]},
+  charts:{}
+};
+
+function initData(){
+  STATE.doctors = genDoctors(25);
+  STATE.patients = genPatients(150, STATE.doctors);
+  STATE.departments = genDepartments();
+  STATE.referrals = genReferrals(48, STATE.patients, STATE.doctors);
+  STATE.followups = genFollowups(120, STATE.patients);
+  STATE.queueBucket = {
+    Critical: STATE.patients.filter(p=>p.priority==="Critical").slice(0,10),
+    High: STATE.patients.filter(p=>p.priority==="High").slice(0,10),
+    Medium: STATE.patients.filter(p=>p.priority==="Medium").slice(0,10),
+    Low: STATE.patients.filter(p=>p.priority==="Low").slice(0,10)
+  };
+}
+
+/* ---------------- NAV ---------------- */
+const NAV_ITEMS=[
+  {id:'dashboard', label:'Dashboard', icon:'grid'},
+  {id:'patients', label:'Patients', icon:'users'},
+  {id:'risk', label:'Risk Prediction', icon:'pulse'},
+  {id:'queue', label:'Priority Queue', icon:'list'},
+  {id:'twin', label:'Digital Twin', icon:'cube'},
+  {id:'resources', label:'Resources', icon:'box'},
+  {id:'referrals', label:'Referrals', icon:'shuffle'},
+  {id:'followups', label:'Follow-ups', icon:'calendar'},
+  {id:'analytics', label:'Analytics', icon:'bar'},
+  {id:'settings', label:'Settings', icon:'gear'}
+];
+const PAGE_SUB={
+  dashboard:'real-time hospital intelligence', patients:'150 active patient records',
+  risk:'AI-assisted early risk detection', queue:'live prioritization across departments',
+  twin:'live hospital simulation model', resources:'capacity & inventory tracking',
+  referrals:'inter-department care coordination', followups:'patient follow-up scheduling',
+  analytics:'operational performance insights', settings:'workspace preferences'
+};
+
+function renderNav(){
+  document.getElementById('navList').innerHTML = NAV_ITEMS.map(it=>`
+    <a class="nav-item ${STATE.page===it.id?'active':''}" data-page="${it.id}">
+      ${icon(it.icon)}<span>${it.label}</span>
+    </a>`).join('');
+  document.querySelectorAll('.nav-item').forEach(el=>{
+    el.addEventListener('click',()=>{ goPage(el.dataset.page); document.getElementById('sidebar').classList.remove('open'); });
+  });
+}
+
+function goPage(id){
+  STATE.page=id;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.getElementById('pageTitle').textContent = NAV_ITEMS.find(n=>n.id===id).label;
+  document.getElementById('pageSub').textContent = PAGE_SUB[id];
+  renderNav();
+  RENDERERS[id]();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ---------------- TOASTS ---------------- */
+function toast(title,msg,type='info'){
+  const map={info:{c:'var(--cyan)',bg:'rgba(34,211,238,.15)',ic:'info'}, success:{c:'var(--emerald)',bg:'rgba(18,185,129,.15)',ic:'check'}, warn:{c:'var(--amber)',bg:'rgba(245,165,36,.15)',ic:'alert'}, crit:{c:'var(--red)',bg:'rgba(243,69,79,.15)',ic:'alert'}};
+  const m=map[type];
+  const el=document.createElement('div'); el.className='toast';
+  el.innerHTML=`<div class="toast-icon" style="background:${m.bg};color:${m.c}">${icon(m.ic)}</div><div><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>`;
+  document.getElementById('toastStack').appendChild(el);
+  setTimeout(()=>{ el.style.transition='all .3s'; el.style.opacity='0'; el.style.transform='translateX(30px)'; setTimeout(()=>el.remove(),300); },4200);
+}
+
+/* ---------------- ANIMATED COUNTER ---------------- */
+function animateCounter(el,to,decimals=0,suffix=''){
+  let cur=0; const dur=900; const start=performance.now();
+  function step(t){
+    const p=Math.min(1,(t-start)/dur); const eased=1-Math.pow(1-p,3);
+    cur = eased*to;
+    el.textContent = decimals? cur.toFixed(decimals)+suffix : Math.round(cur).toLocaleString()+suffix;
+    if(p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+/* ---------------- DASHBOARD ---------------- */
+function computeKPIs(){
+  const p=STATE.patients, d=STATE.departments;
+  const totalBeds=d.reduce((s,x)=>s+x.cap,0), occBeds=d.reduce((s,x)=>s+x.occupancy,0);
+  const icu=d.find(x=>x.name==="ICU");
+  return {
+    total:p.length, highRisk:p.filter(x=>x.priority==="Critical"||x.priority==="High").length,
+    emergency:p.filter(x=>x.dept==="Emergency").length,
+    doctorsAvail:STATE.doctors.filter(x=>x.status==="Available").length,
+    bedsAvail: totalBeds-occBeds,
+    icuOcc: icu.pct,
+    pendingRef: STATE.referrals.filter(x=>x.status==="Pending").length,
+    followToday: STATE.followups.filter(x=>x.bucket==="Today").length,
+    avgWait: rand(14,38)
+  };
+}
+
+const KPI_DEFS=[
+  {key:'total',label:'Total Patients',icon:'users',color:'blue',trend:'+4.2% this week'},
+  {key:'highRisk',label:'High Risk Patients',icon:'alert',color:'red',trend:'requires attention'},
+  {key:'emergency',label:'Emergency Cases',icon:'zap',color:'red',trend:'active now'},
+  {key:'doctorsAvail',label:'Doctors Available',icon:'users',color:'emerald',trend:'on shift'},
+  {key:'bedsAvail',label:'Available Beds',icon:'bed',color:'cyan',trend:'across all wards'},
+  {key:'icuOcc',label:'ICU Occupancy',icon:'pulse',color:'amber',suffix:'%',trend:'trending up'},
+  {key:'pendingRef',label:'Pending Referrals',icon:'shuffle',color:'violet',trend:'awaiting approval'},
+  {key:'followToday',label:"Today's Follow-ups",icon:'calendar',color:'blue',trend:'scheduled'},
+  {key:'avgWait',label:'Avg Waiting Time',icon:'clockI',color:'cyan',suffix:' min',trend:'-6% vs yesterday'}
+];
+const COLOR_MAP={blue:'var(--blue)',red:'var(--red)',emerald:'var(--emerald)',cyan:'var(--cyan)',amber:'var(--amber)',violet:'var(--violet)'};
+
+function insightCards(){
+  const icu=STATE.departments.find(d=>d.name==="ICU");
+  const crit=STATE.patients.filter(p=>p.priority==="Critical")[0];
+  return [
+    {type:'crit', title:'Capacity Alert', icon:'alert', body:`ICU occupancy predicted to reach <b>95%</b> within 6 hours. Recommend opening <b>Ward B overflow</b> and transferring 6 stable patients.`},
+    {type:'warn', title:'High-Risk Patient', icon:'pulse', body:`<b>${crit?crit.name:'Patient PT-0031'}</b> flagged with a risk score of <b>${crit?crit.riskScore:88}</b>. Immediate specialist review suggested.`},
+    {type:'info', title:'Staffing Suggestion', icon:'zap', body:`Deploy <b>2 additional doctors</b> to Emergency between 6–9 PM based on historical inflow patterns.`},
+    {type:'info', title:'Referral Bottleneck', icon:'shuffle', body:`<b>${STATE.referrals.filter(r=>r.status==='Pending').length} referrals</b> pending approval for over 4 hours — Radiology is the top bottleneck.`}
+  ];
+}
+
+function renderDashboard(){
+  const k=computeKPIs();
+  const el=document.getElementById('page-dashboard');
+  el.innerHTML = `
+    <div class="grid kpi-grid">
+      ${KPI_DEFS.map(d=>`
+        <div class="card kpi-card">
+          <div class="kpi-top">
+            <div class="kpi-icon" style="background:color-mix(in srgb, ${COLOR_MAP[d.color]} 16%, transparent); color:${COLOR_MAP[d.color]}">${icon(d.icon)}</div>
+          </div>
+          <div class="kpi-val" data-count="${k[d.key]}" data-suffix="${d.suffix||''}">0</div>
+          <div class="kpi-label">${d.label}</div>
+          <div class="kpi-trend" style="color:${COLOR_MAP[d.color]}">${d.trend}</div>
+        </div>`).join('')}
+    </div>
+
+    <div class="section-head"><div><h3>Hospital Analytics</h3><div class="sub">live · updated moments ago</div></div></div>
+    <div class="two-col">
+      <div class="grid" style="gap:16px;">
+        <div class="card"><h4 style="font-size:13px;margin-bottom:12px;">Patient Inflow (14 days)</h4><div class="chart-box"><canvas id="chartInflow"></canvas></div></div>
+        <div class="three-col">
+          <div class="card"><h4 style="font-size:12.5px;margin-bottom:10px;">Hospital Occupancy</h4><div class="chart-box sm"><canvas id="chartOcc"></canvas></div></div>
+          <div class="card"><h4 style="font-size:12.5px;margin-bottom:10px;">Risk Distribution</h4><div class="chart-box sm"><canvas id="chartRisk"></canvas></div></div>
+          <div class="card"><h4 style="font-size:12.5px;margin-bottom:10px;">Referral Trends</h4><div class="chart-box sm"><canvas id="chartRef"></canvas></div></div>
+        </div>
+      </div>
+      <div class="card glass" style="align-self:start;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+          <div style="width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--blue),var(--cyan));display:flex;align-items:center;justify-content:center;">${icon('zap')}</div>
+          <h4 style="font-size:13.5px;">Sentinel AI Insights</h4>
+        </div>
+        ${insightCards().map(c=>`
+          <div class="insight-card type-${c.type}">
+            <div class="insight-head" style="color:${c.type==='crit'?'var(--red)':c.type==='warn'?'var(--amber)':'var(--cyan)'}">${icon(c.icon)} ${c.title}</div>
+            <div class="insight-body">${c.body}</div>
+          </div>`).join('')}
+        <div class="disclaimer">AI-generated recommendations from simulated data — for demonstration purposes only.</div>
+      </div>
+    </div>
+  `;
+  document.querySelectorAll('.kpi-val').forEach(v=>animateCounter(v, Number(v.dataset.count), 0, v.dataset.suffix));
+  buildDashboardCharts();
+}
+
+function chartTheme(){
+  const dark = document.documentElement.dataset.theme!=='light';
+  return { grid: dark?'rgba(255,255,255,.06)':'rgba(0,0,0,.06)', text: dark?'#8CA0B8':'#54637A' };
+}
+function destroyChart(id){ if(STATE.charts[id]){ STATE.charts[id].destroy(); delete STATE.charts[id]; } }
+
+function buildDashboardCharts(){
+  const t=chartTheme();
+  destroyChart('chartInflow');
+  const days=Array.from({length:14},(_,i)=>`Jul ${i+1}`);
+  STATE.charts.chartInflow=new Chart(document.getElementById('chartInflow'),{
+    type:'line',
+    data:{labels:days, datasets:[
+      {label:'Admissions', data:days.map(()=>rand(18,52)), borderColor:'#2F6FED', backgroundColor:'rgba(47,111,237,.15)', fill:true, tension:.4, pointRadius:0, borderWidth:2.5},
+      {label:'Discharges', data:days.map(()=>rand(14,46)), borderColor:'#22D3EE', backgroundColor:'rgba(34,211,238,.08)', fill:true, tension:.4, pointRadius:0, borderWidth:2.5}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false, plugins:{legend:{labels:{color:t.text,boxWidth:10,font:{size:10.5}}}}, scales:{x:{ticks:{color:t.text,font:{size:9.5}},grid:{display:false}}, y:{ticks:{color:t.text,font:{size:9.5}},grid:{color:t.grid}}}}
+  });
+  destroyChart('chartOcc');
+  STATE.charts.chartOcc=new Chart(document.getElementById('chartOcc'),{
+    type:'bar',
+    data:{labels:STATE.departments.slice(0,5).map(d=>d.name.replace('Operation Theatre','OT')), datasets:[{data:STATE.departments.slice(0,5).map(d=>d.pct), backgroundColor:STATE.departments.slice(0,5).map(d=>d.pct>90?'#F3454F':d.pct>75?'#F5A524':'#22D3EE'), borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{ticks:{color:t.text,font:{size:9}},grid:{display:false}}, y:{ticks:{color:t.text,font:{size:9}},grid:{color:t.grid}}}}
+  });
+  destroyChart('chartRisk');
+  const rc={Critical:STATE.patients.filter(p=>p.priority==='Critical').length,High:STATE.patients.filter(p=>p.priority==='High').length,Medium:STATE.patients.filter(p=>p.priority==='Medium').length,Low:STATE.patients.filter(p=>p.priority==='Low').length};
+  STATE.charts.chartRisk=new Chart(document.getElementById('chartRisk'),{
+    type:'doughnut',
+    data:{labels:Object.keys(rc), datasets:[{data:Object.values(rc), backgroundColor:['#F3454F','#F5A524','#22D3EE','#12B981'], borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false, cutout:'68%', plugins:{legend:{position:'bottom',labels:{color:t.text,boxWidth:8,font:{size:9}}}}}
+  });
+  destroyChart('chartRef');
+  STATE.charts.chartRef=new Chart(document.getElementById('chartRef'),{
+    type:'line',
+    data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], datasets:[{data:[8,12,9,14,11,7,10], borderColor:'#8B6CF6', backgroundColor:'rgba(139,108,246,.12)', fill:true, tension:.45, pointRadius:2, borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{ticks:{color:t.text,font:{size:9}},grid:{display:false}}, y:{ticks:{color:t.text,font:{size:9}},grid:{color:t.grid}}}}
+  });
+}
+
+/* ---------------- PATIENTS ---------------- */
+function renderPatients(){
+  const el=document.getElementById('page-patients');
+  el.innerHTML=`
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <div class="search-box" style="width:260px;display:flex;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input id="ptSearch" placeholder="Search by name or ID…"></div>
+        <select id="ptDeptFilter" style="width:170px;"><option>All</option>${DEPTS_LIST.map(d=>`<option>${d.name}</option>`).join('')}</select>
+        <select id="ptPriorityFilter" style="width:150px;"><option>All</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+        <div style="margin-left:auto;font-size:11.5px;color:var(--text-mute);font-family:var(--font-mono);" id="ptCount"></div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Patient</th><th>ID</th><th>Age</th><th>Gender</th><th>Department</th><th>Doctor</th><th>Status</th><th>Risk Score</th><th>Priority</th></tr></thead>
+        <tbody id="ptTableBody"></tbody>
+      </table>
+    </div>
+  `;
+  document.getElementById('ptSearch').addEventListener('input',e=>{STATE.patientFilter.search=e.target.value.toLowerCase(); paintPatientTable();});
+  document.getElementById('ptDeptFilter').addEventListener('change',e=>{STATE.patientFilter.dept=e.target.value; paintPatientTable();});
+  document.getElementById('ptPriorityFilter').addEventListener('change',e=>{STATE.patientFilter.priority=e.target.value; paintPatientTable();});
+  paintPatientTable();
+}
+function initials(name){ return name.split(' ').map(s=>s[0]).slice(0,2).join(''); }
+function avatarColor(seed){ const cs=['#2F6FED','#22D3EE','#8B6CF6','#F5A524','#12B981','#F3454F']; let h=0; for(const c of seed) h+=c.charCodeAt(0); return cs[h%cs.length]; }
+
+function paintPatientTable(){
+  const f=STATE.patientFilter;
+  let rows=STATE.patients.filter(p=>
+    (f.dept==='All'||p.dept===f.dept) && (f.priority==='All'||p.priority===f.priority) &&
+    (p.name.toLowerCase().includes(f.search)||p.id.toLowerCase().includes(f.search))
+  );
+  document.getElementById('ptCount').textContent=`${rows.length} of ${STATE.patients.length} patients`;
+  document.getElementById('ptTableBody').innerHTML = rows.slice(0,120).map(p=>`
+    <tr data-id="${p.id}">
+      <td><div class="pt-name-cell"><div class="pt-avatar" style="background:${avatarColor(p.name)}">${initials(p.name)}</div><span style="font-weight:600;">${p.name}</span></div></td>
+      <td class="mono" style="color:var(--text-mute);">${p.id}</td>
+      <td>${p.age}</td><td>${p.gender}</td><td>${p.dept}</td><td>${p.doctor}</td>
+      <td><span class="pill neutral">${p.status}</span></td>
+      <td><div style="display:flex;align-items:center;gap:8px;"><div class="risk-bar-wrap"><div class="risk-bar-fill" style="width:${p.riskScore}%;background:${p.color}"></div></div><span class="mono" style="font-size:11px;">${p.riskScore}</span></div></td>
+      <td><span class="pill ${p.priority.toLowerCase()==='critical'?'crit':p.priority.toLowerCase()}">${p.priority}</span></td>
+    </tr>`).join('');
+  document.querySelectorAll('#ptTableBody tr').forEach(r=>r.addEventListener('click',()=>openPatientProfile(r.dataset.id)));
+}
+
+function openPatientProfile(id){
+  const p=STATE.patients.find(x=>x.id===id);
+  const sl=document.getElementById('patientSlideover');
+  sl.innerHTML=`
+    <div class="modal-head">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="pt-avatar" style="width:44px;height:44px;font-size:15px;background:${avatarColor(p.name)}">${initials(p.name)}</div>
+        <div><div style="font-weight:700;font-size:14.5px;">${p.name}</div><div class="mono" style="font-size:11px;color:var(--text-mute);">${p.id} · ${p.age}y · ${p.gender}</div></div>
+      </div>
+      <button class="close-x" onclick="closeOverlays()">${icon('x')}</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+        <span class="pill ${p.priority.toLowerCase()==='critical'?'crit':p.priority.toLowerCase()}">${p.priority} priority</span>
+        <span class="pill neutral">${p.dept}</span>
+        <span class="pill neutral">${p.status}</span>
+      </div>
+      <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-mute);margin-bottom:8px;">Vitals</h4>
+      <div class="vitals-grid">
+        <div class="vital-box"><div class="v-label">Heart Rate</div><div class="v-val">${p.hr}<span class="v-unit">bpm</span></div></div>
+        <div class="vital-box"><div class="v-label">Blood Pressure</div><div class="v-val">${p.sbp}/${p.dbp}<span class="v-unit">mmHg</span></div></div>
+        <div class="vital-box"><div class="v-label">Temperature</div><div class="v-val">${p.temp}<span class="v-unit">°F</span></div></div>
+        <div class="vital-box"><div class="v-label">Resp. Rate</div><div class="v-val">${p.rr}<span class="v-unit">/min</span></div></div>
+        <div class="vital-box"><div class="v-label">SpO2</div><div class="v-val">${p.spo2}<span class="v-unit">%</span></div></div>
+        <div class="vital-box"><div class="v-label">BMI</div><div class="v-val">${(p.weight/((p.height/100)**2)).toFixed(1)}</div></div>
+      </div>
+
+      <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-mute);margin:16px 0 8px;">AI Summary</h4>
+      <div class="card" style="padding:12px;background:var(--surface-2);">
+        <div style="font-size:12.5px;color:var(--text-dim);line-height:1.6;">
+          Risk score of <b style="color:var(--text)">${p.riskScore}/100</b> driven primarily by
+          ${p.spo2<95?'low oxygen saturation, ':''}${p.hr>100||p.hr<60?'abnormal heart rate, ':''}${p.symptoms.slice(0,2).join(' and ').toLowerCase()}.
+          ${p.diabetes?'History of diabetes increases monitoring priority. ':''}${p.hyper?'Hypertension noted as a contributing factor. ':''}
+          Recommended department: <b style="color:var(--text)">${p.dept}</b>.
+        </div>
+        <div class="disclaimer">Simulated AI output for demonstration — not medical advice.</div>
+      </div>
+
+      <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-mute);margin:16px 0 8px;">Risk Timeline</h4>
+      <div class="chart-box sm"><canvas id="chartRiskTimeline"></canvas></div>
+
+      <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-mute);margin:16px 0 8px;">Medical History &amp; Medication</h4>
+      <div style="font-size:12.5px;color:var(--text-dim);line-height:1.8;">
+        Conditions: ${[p.diabetes&&'Diabetes',p.hyper&&'Hypertension',p.smoking&&'Smoking history'].filter(Boolean).join(', ')||'None reported'}<br>
+        Symptoms: ${p.symptoms.join(', ')}<br>
+        Current medication: ${p.meds.join(', ')}<br>
+        Admitted: ${p.admitted} · Height ${p.height}cm · Weight ${p.weight}kg
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:18px;">
+        <button class="btn btn-primary" style="flex:1;justify-content:center;" onclick="toast('Note saved','Clinical note added to ${p.name}\\'s record.','success')">${icon('clip')} Add Note</button>
+        <button class="btn" style="flex:1;justify-content:center;" onclick="toast('Referral started','Redirecting to referral workflow…','info')">${icon('shuffle')} Refer</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('overlayBg').classList.add('active');
+  sl.classList.add('active');
+  const t=chartTheme();
+  destroyChart('chartRiskTimeline');
+  const base=p.riskScore;
+  const series=Array.from({length:7},(_,i)=>Math.max(4,Math.min(98,base+rand(-14,10)+ (i===6?0:rand(-6,6)))));
+  series[6]=base;
+  STATE.charts.chartRiskTimeline=new Chart(document.getElementById('chartRiskTimeline'),{
+    type:'line',
+    data:{labels:['-6d','-5d','-4d','-3d','-2d','-1d','Today'],datasets:[{data:series,borderColor:p.color,backgroundColor:p.color+'22',fill:true,tension:.4,pointRadius:3,borderWidth:2.5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:t.text,font:{size:9.5}},grid:{display:false}},y:{min:0,max:100,ticks:{color:t.text,font:{size:9.5}},grid:{color:t.grid}}}}
+  });
+}
+
+function closeOverlays(){
+  document.getElementById('overlayBg').classList.remove('active');
+  document.getElementById('patientSlideover').classList.remove('active');
+  document.getElementById('deptModal').classList.remove('active');
+}
+document.getElementById('overlayBg').addEventListener('click',closeOverlays);
+
+/* ---------------- RISK PREDICTION ---------------- */
+function renderRisk(){
+  const el=document.getElementById('page-risk');
+  el.innerHTML=`
+    <div class="two-col">
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:4px;">Patient Risk Assessment</h3>
+        <div class="page-sub" style="margin-bottom:16px;">Enter vitals and history for an instant AI-simulated risk score</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 14px;">
+          <div class="field"><label>Patient Name</label><input id="rf_name" value="${pick(FIRST)} ${pick(LAST)}"></div>
+          <div class="field"><label>Age</label><input id="rf_age" type="number" value="54"></div>
+          <div class="field"><label>Gender</label><select id="rf_gender"><option>Male</option><option>Female</option></select></div>
+          <div class="field"><label>Heart Rate (bpm)</label><input id="rf_hr" type="number" value="88"></div>
+          <div class="field"><label>Blood Pressure (systolic)</label><input id="rf_sbp" type="number" value="132"></div>
+          <div class="field"><label>Temperature (°F)</label><input id="rf_temp" type="number" step="0.1" value="99.1"></div>
+          <div class="field"><label>Respiratory Rate</label><input id="rf_rr" type="number" value="18"></div>
+          <div class="field"><label>Oxygen Saturation (%)</label><input id="rf_spo2" type="number" value="96"></div>
+          <div class="field"><label>Weight (kg)</label><input id="rf_weight" type="number" value="72"></div>
+          <div class="field"><label>Height (cm)</label><input id="rf_height" type="number" value="170"></div>
+        </div>
+        <div class="field"><label>Symptoms</label><input id="rf_symptoms" placeholder="e.g. Chest pain, Shortness of breath" value="Chest pain, Fatigue"></div>
+        <div class="field"><label>Medical History</label><input id="rf_history" placeholder="Free text, optional" placeholder="e.g. Prior cardiac event"></div>
+        <div style="display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 4px;">
+          <label class="checkbox-row" style="text-transform:none;"><input type="checkbox" id="rf_diabetes"> Diabetes</label>
+          <label class="checkbox-row" style="text-transform:none;"><input type="checkbox" id="rf_hyper"> Hypertension</label>
+          <label class="checkbox-row" style="text-transform:none;"><input type="checkbox" id="rf_smoking"> Smoking</label>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:14px;padding:12px;" id="predictBtn">${icon('zap')} Predict Risk</button>
+      </div>
+
+      <div class="card" id="riskResultCard">
+        <div class="empty-state">
+          ${icon('pulse')}
+          <div style="font-size:13px;">Fill in patient vitals and click <b>Predict Risk</b> to generate an AI risk assessment.</div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('predictBtn').addEventListener('click',runRiskPrediction);
+}
+
+function runRiskPrediction(){
+  const btn=document.getElementById('predictBtn');
+  const card=document.getElementById('riskResultCard');
+  btn.disabled=true; btn.innerHTML=`${icon('zap')} Analyzing…`;
+  card.innerHTML=`<div style="padding:30px 0;"><div class="skeleton" style="height:150px;width:150px;border-radius:50%;margin:0 auto 20px;"></div><div class="skeleton" style="height:14px;width:70%;margin:0 auto 10px;"></div><div class="skeleton" style="height:14px;width:50%;margin:0 auto;"></div></div>`;
+
+  setTimeout(()=>{
+    const age=Number(document.getElementById('rf_age').value)||40;
+    const hr=Number(document.getElementById('rf_hr').value)||80;
+    const sbp=Number(document.getElementById('rf_sbp').value)||120;
+    const temp=Number(document.getElementById('rf_temp').value)||98.6;
+    const rr=Number(document.getElementById('rf_rr').value)||16;
+    const spo2=Number(document.getElementById('rf_spo2').value)||98;
+    const diabetes=document.getElementById('rf_diabetes').checked;
+    const hyper=document.getElementById('rf_hyper').checked;
+    const smoking=document.getElementById('rf_smoking').checked;
+    const symptoms=document.getElementById('rf_symptoms').value.split(',').map(s=>s.trim()).filter(Boolean);
+    const name=document.getElementById('rf_name').value||'Patient';
+
+    const factors=[];
+    let score=10;
+    if(age>65){score+=18;factors.push(['Advanced age ('+age+')','var(--amber)']);}
+    else if(age<5){score+=12;factors.push(['Pediatric age group','var(--amber)']);}
+    if(hr>100){score+=12;factors.push(['Elevated heart rate ('+hr+' bpm)','var(--red)']);}
+    else if(hr<60){score+=8;factors.push(['Low heart rate ('+hr+' bpm)','var(--amber)']);}
+    if(sbp>150){score+=14;factors.push(['High systolic BP ('+sbp+' mmHg)','var(--red)']);}
+    else if(sbp>135){score+=6;factors.push(['Borderline BP ('+sbp+' mmHg)','var(--amber)']);}
+    if(temp>100.4){score+=9;factors.push(['Fever ('+temp+'°F)','var(--amber)']);}
+    if(rr>22||rr<11){score+=10;factors.push(['Abnormal respiratory rate ('+rr+'/min)','var(--red)']);}
+    if(spo2<92){score+=20;factors.push(['Critically low SpO2 ('+spo2+'%)','var(--red)']);}
+    else if(spo2<95){score+=10;factors.push(['Reduced SpO2 ('+spo2+'%)','var(--amber)']);}
+    if(diabetes){score+=7;factors.push(['Diabetes history','var(--cyan)']);}
+    if(hyper){score+=6;factors.push(['Hypertension history','var(--cyan)']);}
+    if(smoking){score+=6;factors.push(['Smoking history','var(--cyan)']);}
+    score += symptoms.length*3;
+    if(symptoms.length) factors.push([symptoms.length+' active symptom(s) reported','var(--cyan)']);
+    score=Math.min(98,Math.max(4,Math.round(score)));
+    const priority = score>=78?"Critical":score>=58?"High":score>=34?"Medium":"Low";
+    const pcolor = score>=78?'var(--red)':score>=58?'var(--amber)':score>=34?'var(--cyan)':'var(--emerald)';
+    const deptRec = priority==="Critical" ? "Emergency / ICU" : priority==="High" ? "ICU / Cardiology" : priority==="Medium" ? "General Ward" : "Outpatient / OPD";
+    const confidence = rand(84,97);
+    const circumference=2*Math.PI*66;
+    const dash=circumference*(score/100);
+
+    card.innerHTML=`
+      <h3 style="font-size:14px;margin-bottom:16px;">AI Risk Assessment — ${name}</h3>
+      <div class="gauge-wrap">
+        <div class="gauge">
+          <svg width="150" height="150" viewBox="0 0 150 150">
+            <circle cx="75" cy="75" r="66" stroke="var(--border)" stroke-width="12" fill="none"/>
+            <circle cx="75" cy="75" r="66" stroke="${pcolor}" stroke-width="12" fill="none" stroke-linecap="round"
+              stroke-dasharray="${dash} ${circumference}" style="transition:stroke-dasharray 1s ease"/>
+          </svg>
+          <div class="gauge-num"><b style="color:${pcolor}">${score}</b><span>Risk Score</span></div>
+        </div>
+        <div style="flex:1;min-width:180px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <span class="pill ${priority.toLowerCase()==='critical'?'crit':priority.toLowerCase()}">${priority} Priority</span>
+            <span class="pill neutral">${confidence}% confidence</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-mute);margin-bottom:4px;">Recommended Department</div>
+          <div style="font-weight:700;font-size:14px;margin-bottom:10px;">${deptRec}</div>
+          <div style="font-size:12px;color:var(--text-mute);margin-bottom:4px;">Suggested Action</div>
+          <div style="font-size:12.5px;color:var(--text-dim);">${priority==='Critical'?'Immediate clinical evaluation and continuous monitoring required.':priority==='High'?'Prioritize within the next hour; assign specialist review.':priority==='Medium'?'Schedule evaluation within 24 hours; monitor vitals.':'Routine follow-up recommended.'}</div>
+        </div>
+      </div>
+      <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-mute);margin:18px 0 6px;">Medical Explanation</h4>
+      <div>${factors.slice(0,6).map(f=>`<div class="explain-row"><div class="explain-dot" style="background:${f[1]}"></div><div style="font-size:12.5px;color:var(--text-dim);">${f[0]}</div></div>`).join('')||'<div style="font-size:12.5px;color:var(--text-mute);">No significant risk factors detected.</div>'}</div>
+      <div class="disclaimer">Simulated model output using rule-based scoring on mock data — for demonstration only, not a diagnostic tool.</div>
+    `;
+    btn.disabled=false; btn.innerHTML=`${icon('zap')} Predict Risk`;
+    toast('Assessment complete',`${name} scored ${score}/100 — ${priority} priority`, priority==='Critical'?'crit':priority==='High'?'warn':'success');
+  },1100);
+}
+
+/* ---------------- PRIORITY QUEUE ---------------- */
+function renderQueue(){
+  const el=document.getElementById('page-queue');
+  const cols=[['Critical','var(--red)'],['High','var(--amber)'],['Medium','var(--cyan)'],['Low','var(--emerald)']];
+  el.innerHTML=`<div class="kanban">${cols.map(([name,color])=>`
+    <div class="kcol">
+      <div class="kcol-head"><div class="kcol-head-l" style="color:${color}"><span style="width:8px;height:8px;border-radius:50%;background:${color};display:inline-block;"></span>${name}</div><span class="kcount">${STATE.queueBucket[name].length}</span></div>
+      <div id="kcol-${name}"></div>
+    </div>`).join('')}</div>`;
+  cols.forEach(([name])=>{
+    document.getElementById('kcol-'+name).innerHTML = STATE.queueBucket[name].map(p=>`
+      <div class="kcard">
+        <div class="kcard-top"><div class="kcard-name">${p.name}</div></div>
+        <div class="kcard-meta">${p.id} · ${p.dept} · ${p.doctor}</div>
+        <div class="kcard-vitals"><span>HR ${p.hr}</span><span>BP ${p.sbp}/${p.dbp}</span><span>SpO2 ${p.spo2}%</span></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span class="mono" style="font-size:10.5px;color:var(--text-mute);">Waiting ${rand(4,58)} min</span>
+          <span class="pill neutral" style="font-size:9.5px;">Score ${p.riskScore}</span>
+        </div>
+        <div class="kcard-actions">
+          <button class="btn btn-sm btn-success" style="flex:1;justify-content:center;" onclick="toast('Patient assigned','${p.name} assigned to attending physician.','success')">${icon('check')} Assign</button>
+          <button class="btn btn-sm" style="flex:1;justify-content:center;" onclick="openPatientProfile('${p.id}')">View</button>
+        </div>
+      </div>`).join('') || `<div class="empty-state" style="padding:20px;">No patients in this tier</div>`;
+  });
+}
+
+/* ---------------- DIGITAL TWIN ---------------- */
+function statusColor(s){ return {green:'var(--emerald)',yellow:'var(--amber)',orange:'#ff8a3d',red:'var(--red)'}[s]; }
+function renderTwin(){
+  const el=document.getElementById('page-twin');
+  el.innerHTML=`
+    <div class="twin-hero">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;">
+        <div>
+          <h3 style="font-size:17px;">Live Hospital Digital Twin</h3>
+          <div class="page-sub">Interactive real-time simulation across 10 departments</div>
+        </div>
+        <button class="btn btn-primary" id="runSimBtn" style="padding:11px 18px;">${icon('zap')} Run AI Simulation</button>
+      </div>
+      <div class="twin-grid" id="twinGrid"></div>
+    </div>
+    <div class="section-head"><div><h3>Simulation Recommendations</h3><div class="sub">generated from most recent run</div></div></div>
+    <div class="grid" id="twinRecs" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));">
+      <div class="card insight-card type-info"><div class="insight-head" style="color:var(--cyan)">${icon('info')} Awaiting Simulation</div><div class="insight-body">Run the AI simulation to generate predictive capacity recommendations for the next 6 hours.</div></div>
+    </div>
+  `;
+  paintTwinGrid();
+  document.getElementById('runSimBtn').addEventListener('click',runSimulation);
+}
+function paintTwinGrid(){
+  document.getElementById('twinGrid').innerHTML = STATE.departments.map(d=>`
+    <div class="dept-tile" data-id="${d.id}">
+      <div class="dept-tile-top">
+        <div style="width:30px;height:30px;border-radius:8px;background:color-mix(in srgb, ${statusColor(d.status)} 18%, transparent);display:flex;align-items:center;justify-content:center;color:${statusColor(d.status)}">${icon(d.icon)}</div>
+        <span class="dept-status-dot" style="background:${statusColor(d.status)};color:${statusColor(d.status)}"></span>
+      </div>
+      <div class="dept-name">${d.name}</div>
+      <div class="dept-occ-row"><span class="dept-occ-num" style="color:${statusColor(d.status)}">${d.occupancy}</span><span class="dept-occ-cap">/ ${d.cap} beds</span></div>
+      <div class="dept-bar"><div class="dept-bar-fill" style="width:${d.pct}%;background:${statusColor(d.status)}"></div></div>
+      <div class="dept-foot"><span>${d.doctors} doctors</span><span>${d.nurses} nurses</span></div>
+    </div>`).join('');
+  document.querySelectorAll('.dept-tile').forEach(t=>t.addEventListener('click',()=>openDeptModal(t.dataset.id)));
+}
+function openDeptModal(id){
+  const d=STATE.departments.find(x=>x.id===id);
+  const m=document.getElementById('deptModal');
+  m.innerHTML=`
+    <div class="modal-head">
+      <div style="display:flex;align-items:center;gap:10px;"><div style="width:34px;height:34px;border-radius:9px;background:color-mix(in srgb, ${statusColor(d.status)} 18%, transparent);display:flex;align-items:center;justify-content:center;color:${statusColor(d.status)}">${icon(d.icon)}</div><div><div style="font-weight:700;">${d.name}</div><div class="mono" style="font-size:10.5px;color:var(--text-mute);">${d.id}</div></div></div>
+      <button class="close-x" onclick="closeOverlays()">${icon('x')}</button>
+    </div>
+    <div class="modal-body">
+      <div class="vitals-grid">
+        <div class="vital-box"><div class="v-label">Bed Occupancy</div><div class="v-val">${d.occupancy}<span class="v-unit">/ ${d.cap}</span></div></div>
+        <div class="vital-box"><div class="v-label">Utilization</div><div class="v-val" style="color:${statusColor(d.status)}">${d.pct}%</div></div>
+        <div class="vital-box"><div class="v-label">Doctors on Duty</div><div class="v-val">${d.doctors}</div></div>
+        <div class="vital-box"><div class="v-label">Nurses on Duty</div><div class="v-val">${d.nurses}</div></div>
+      </div>
+      <h4 style="font-size:12px;text-transform:uppercase;color:var(--text-mute);letter-spacing:.04em;margin:14px 0 8px;">Equipment Status</h4>
+      ${d.equipment.map(e=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-soft);font-size:12.5px;"><span>${e.name} <span class="mono" style="color:var(--text-mute);">×${e.count}</span></span><span class="pill ${e.status==='Operational'?'low':e.status==='Low Stock'?'high':'med'}">${e.status}</span></div>`).join('')}
+      <h4 style="font-size:12px;text-transform:uppercase;color:var(--text-mute);letter-spacing:.04em;margin:14px 0 8px;">Patients (sample)</h4>
+      ${STATE.patients.filter(p=>p.dept===d.name).slice(0,4).map(p=>`<div style="display:flex;justify-content:space-between;padding:7px 0;font-size:12.5px;"><span>${p.name}</span><span class="pill ${p.priority.toLowerCase()==='critical'?'crit':p.priority.toLowerCase()}">${p.priority}</span></div>`).join('') || '<div style="font-size:12px;color:var(--text-mute);">No current patients logged.</div>'}
+      <div class="insight-card type-${d.pct>90?'crit':d.pct>75?'warn':'info'}" style="margin-top:14px;">
+        <div class="insight-head" style="color:${d.pct>90?'var(--red)':d.pct>75?'var(--amber)':'var(--cyan)'}">${icon('zap')} AI Suggestion</div>
+        <div class="insight-body">${d.pct>90?`Utilization critical. Recommend diverting new admissions and opening overflow capacity.`:d.pct>75?`Approaching capacity. Consider proactive staffing increase within 2 hours.`:`Operating within normal parameters. No action required.`}</div>
+      </div>
+    </div>
+  `;
+  document.getElementById('overlayBg').classList.add('active');
+  m.classList.add('active');
+}
+
+function runSimulation(){
+  const overlay=document.getElementById('simOverlay');
+  const txt=document.getElementById('simText');
+  const steps=["Scanning sensors…","Reading IoT devices…","Analyzing hospital state…","Predicting next six hours…","Finalizing recommendations…"];
+  overlay.classList.add('active');
+  let i=0; txt.textContent=steps[0];
+  const iv=setInterval(()=>{
+    i++;
+    if(i<steps.length){ txt.textContent=steps[i]; }
+    else{
+      clearInterval(iv);
+      overlay.classList.remove('active');
+      applySimulationResults();
+    }
+  },700);
+}
+function applySimulationResults(){
+  STATE.departments.forEach(d=>{
+    if(d.name==="Emergency") d.occupancy=Math.min(d.cap+18, d.occupancy+18);
+    else if(d.name==="ICU") d.occupancy=Math.min(d.cap, Math.round(d.cap*0.98));
+    else d.occupancy=Math.min(d.cap, d.occupancy+rand(-2,4));
+    d.pct=Math.min(100,Math.round(d.occupancy/d.cap*100));
+    d.status = d.pct>95?"red":d.pct>85?"orange":d.pct>70?"yellow":"green";
+  });
+  paintTwinGrid();
+  document.getElementById('twinRecs').innerHTML=`
+    <div class="card insight-card type-crit"><div class="insight-head" style="color:var(--red)">${icon('alert')} Emergency Surge Predicted</div><div class="insight-body">Emergency inflow projected to rise by <b>+18 patients</b> in the next 6 hours based on current trend.</div></div>
+    <div class="card insight-card type-crit"><div class="insight-head" style="color:var(--red)">${icon('pulse')} ICU Near Capacity</div><div class="insight-body">ICU is projected to reach <b>98% occupancy</b>. Recommend opening the overflow ward immediately.</div></div>
+    <div class="card insight-card type-warn"><div class="insight-head" style="color:var(--amber)">${icon('shuffle')} Transfer Recommendation</div><div class="insight-body">Transfer <b>5 stable patients</b> from ICU to Ward A to relieve pressure on critical care capacity.</div></div>
+    <div class="card insight-card type-info"><div class="insight-head" style="color:var(--cyan)">${icon('users')} Staffing Recommendation</div><div class="insight-body">Deploy <b>3 additional doctors</b> to Emergency to reduce projected average waiting time by ~22%.</div></div>
+  `;
+  toast('Simulation complete','6-hour hospital forecast updated with new recommendations.','warn');
+}
+
+/* ---------------- RESOURCES ---------------- */
+function circProgress(pct,color,label,sub,ic){
+  const r=38,c=2*Math.PI*r,dash=c*(pct/100);
+  return `
+  <div class="card resource-card">
+    <div class="circprog">
+      <svg width="88" height="88" viewBox="0 0 88 88">
+        <circle cx="44" cy="44" r="${r}" stroke="var(--border)" stroke-width="7" fill="none"/>
+        <circle cx="44" cy="44" r="${r}" stroke="${color}" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="${dash} ${c}"/>
+      </svg>
+      <div class="circprog-val"><b>${pct}%</b><span>used</span></div>
+    </div>
+    <div class="r-title">${label}</div>
+    <div class="r-sub">${sub}</div>
+  </div>`;
+}
+function renderResources(){
+  const el=document.getElementById('page-resources');
+  const totalBeds=STATE.departments.reduce((s,d)=>s+d.cap,0), occBeds=STATE.departments.reduce((s,d)=>s+d.occupancy,0);
+  const items=[
+    {label:'Beds', pct:Math.round(occBeds/totalBeds*100), sub:`${occBeds}/${totalBeds} occupied`, color:'#2F6FED'},
+    {label:'Ventilators', pct:rand(55,90), sub:`${rand(30,48)}/50 in use`, color:'#F3454F'},
+    {label:'Wheelchairs', pct:rand(20,50), sub:`${rand(15,40)}/80 in use`, color:'#12B981'},
+    {label:'Doctors', pct:Math.round((25-STATE.doctors.filter(d=>d.status==='Available').length)/25*100), sub:`${STATE.doctors.filter(d=>d.status==='Available').length}/25 available`, color:'#22D3EE'},
+    {label:'Nurses', pct:rand(60,85), sub:`${rand(70,110)}/130 on duty`, color:'#8B6CF6'},
+    {label:'Ambulances', pct:rand(30,70), sub:`${rand(3,9)}/12 dispatched`, color:'#F5A524'},
+    {label:'Medicine Stock', pct:rand(40,75), sub:'across 12 categories', color:'#12B981'},
+    {label:'Blood Bank', pct:rand(45,88), sub:'all groups combined', color:'#F3454F'}
+  ];
+  el.innerHTML=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));">${items.map(i=>circProgress(i.pct,i.color,i.label,i.sub)).join('')}</div>
+  <div class="section-head"><div><h3>Blood Bank Inventory</h3><div class="sub">units available by group</div></div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));">
+    ${['O+','O-','A+','A-','B+','B-','AB+','AB-'].map(g=>`<div class="card" style="text-align:center;padding:14px;"><div style="font-family:var(--font-mono);font-size:20px;font-weight:700;color:var(--red);">${rand(8,60)}</div><div style="font-size:11px;color:var(--text-mute);margin-top:4px;">${g} units</div></div>`).join('')}
+  </div>`;
+}
+
+/* ---------------- REFERRALS ---------------- */
+function renderReferrals(){
+  const el=document.getElementById('page-referrals');
+  el.innerHTML=`<div class="table-wrap"><table>
+    <thead><tr><th>Patient</th><th>From</th><th>To</th><th>Doctor</th><th>Priority</th><th>Reason</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody id="refBody"></tbody>
+  </table></div>`;
+  paintReferrals();
+}
+function paintReferrals(){
+  document.getElementById('refBody').innerHTML = STATE.referrals.map(r=>`
+    <tr>
+      <td style="font-weight:600;">${r.patient}</td>
+      <td>${r.from}</td>
+      <td style="display:flex;align-items:center;gap:5px;">${icon('arrow')}${r.to}</td>
+      <td>${r.doctor}</td>
+      <td><span class="pill ${r.priority.toLowerCase()==='critical'?'crit':r.priority.toLowerCase()}">${r.priority}</span></td>
+      <td style="color:var(--text-dim);max-width:180px;">${r.reason}</td>
+      <td class="mono" style="color:var(--text-mute);">${r.date}</td>
+      <td><span class="pill neutral" id="refstatus-${r.id}">${r.status}</span></td>
+      <td>
+        <div style="display:flex;gap:5px;">
+          <button class="btn btn-sm btn-success" onclick="setReferralStatus('${r.id}','Approved')">${icon('check')}</button>
+          <button class="btn btn-sm btn-danger" onclick="setReferralStatus('${r.id}','Rejected')">${icon('x')}</button>
+          <button class="btn btn-sm" onclick="setReferralStatus('${r.id}','Completed')">Done</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+function setReferralStatus(id,status){
+  const r=STATE.referrals.find(x=>x.id===id); r.status=status;
+  document.getElementById('refstatus-'+id).textContent=status;
+  toast('Referral updated', `${r.patient}'s referral marked as ${status}.`, status==='Rejected'?'crit':'success');
+}
+
+/* ---------------- FOLLOW-UPS ---------------- */
+function renderFollowups(){
+  const el=document.getElementById('page-followups');
+  const buckets=[['Today','var(--cyan)'],['Upcoming','var(--blue)'],['Missed','var(--red)'],['Completed','var(--emerald)']];
+  el.innerHTML=`<div class="fu-cols">${buckets.map(([b,c])=>`
+    <div>
+      <div class="kcol-head-l" style="color:${c};margin-bottom:10px;"><span style="width:8px;height:8px;border-radius:50%;background:${c};display:inline-block;"></span>${b} <span class="kcount" style="margin-left:6px;">${STATE.followups.filter(f=>f.bucket===b).length}</span></div>
+      <div id="fu-${b}"></div>
+    </div>`).join('')}</div>`;
+  buckets.forEach(([b])=>{
+    document.getElementById('fu-'+b).innerHTML = STATE.followups.filter(f=>f.bucket===b).slice(0,12).map(f=>`
+      <div class="fu-card">
+        <div class="fu-top"><div class="fu-name">${f.patient}</div><span class="pill neutral" style="font-size:9px;">${f.type}</span></div>
+        <div class="fu-meta">${f.doctor} · ${f.dept}</div>
+        <div class="fu-meta">${f.date} · ${f.time}</div>
+        <div class="fu-actions">
+          <button class="btn btn-sm" style="flex:1;justify-content:center;" onclick="toast('Reminder sent','Reminder sent to ${f.patient}.','info')">Remind</button>
+          <button class="btn btn-sm" style="flex:1;justify-content:center;" onclick="toast('Rescheduled','${f.patient}\\'s follow-up has been rescheduled.','success')">Reschedule</button>
+        </div>
+      </div>`).join('') || `<div class="empty-state" style="padding:16px;font-size:12px;">Nothing here</div>`;
+  });
+}
+
+/* ---------------- ANALYTICS ---------------- */
+function renderAnalytics(){
+  const el=document.getElementById('page-analytics');
+  el.innerHTML=`
+    <div class="section-head"><div><h3>Reports</h3><div class="sub">download real-time hospital data as PDF</div></div></div>
+    <div class="three-col" style="margin-bottom:8px;">
+      <div class="card">
+        <h4 style="font-size:12.5px;margin-bottom:4px;">Daily Report</h4>
+        <div class="page-sub" style="margin-bottom:12px;">last 24 hours snapshot</div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="generateReport('daily')">${icon('download')} Download PDF</button>
+      </div>
+      <div class="card">
+        <h4 style="font-size:12.5px;margin-bottom:4px;">Weekly Report</h4>
+        <div class="page-sub" style="margin-bottom:12px;">last 7 days summary</div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="generateReport('weekly')">${icon('download')} Download PDF</button>
+      </div>
+      <div class="card">
+        <h4 style="font-size:12.5px;margin-bottom:4px;">Monthly Report</h4>
+        <div class="page-sub" style="margin-bottom:12px;">last 30 days summary</div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="generateReport('monthly')">${icon('download')} Download PDF</button>
+      </div>
+    </div>
+    <div class="three-col">
+      <div class="card"><h4 style="font-size:12.5px;margin-bottom:10px;">Admissions vs Discharges</h4><div class="chart-box sm"><canvas id="a1"></canvas></div></div>
+      <div class="card"><h4 style="font-size:12.5px;margin-bottom:10px;">Department Load</h4><div class="chart-box sm"><canvas id="a2"></canvas></div></div>
+      <div class="card"><h4 style="font-size:12.5px;margin-bottom:10px;">Doctor Workload</h4><div class="chart-box sm"><canvas id="a3"></canvas></div></div>
+      <div class="card"><h4 style="font-size:12.5px;margin-bottom:10px;">Patient Recovery Time (days)</h4><div class="chart-box sm"><canvas id="a4"></canvas></div></div>
+      <div class="card"><h4 style="font-size:12.5px;margin-bottom:10px;">Follow-up Completion Rate</h4><div class="chart-box sm"><canvas id="a5"></canvas></div></div>
+      <div class="card"><h4 style="font-size:12.5px;margin-bottom:10px;">Referral Success Rate</h4><div class="chart-box sm"><canvas id="a6"></canvas></div></div>
+    </div>
+    <div class="section-head"><div><h3>Average Waiting Time by Department</h3></div></div>
+    <div class="card"><div class="chart-box"><canvas id="a7"></canvas></div></div>
+  `;
+  const t=chartTheme();
+  ['a1','a2','a3','a4','a5','a6','a7'].forEach(id=>destroyChart(id));
+  STATE.charts.a1=new Chart(document.getElementById('a1'),{type:'bar',data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:[{label:'Admit',data:[22,28,19,31,26,17,20],backgroundColor:'#2F6FED',borderRadius:5},{label:'Discharge',data:[18,24,20,26,22,15,19],backgroundColor:'#22D3EE',borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:t.text,font:{size:9}}}},scales:{x:{ticks:{color:t.text,font:{size:9}},grid:{display:false}},y:{ticks:{color:t.text,font:{size:9}},grid:{color:t.grid}}}}});
+  STATE.charts.a2=new Chart(document.getElementById('a2'),{type:'polarArea',data:{labels:STATE.departments.map(d=>d.name),datasets:[{data:STATE.departments.map(d=>d.pct),backgroundColor:['#2F6FED99','#F3454F99','#22D3EE99','#12B98199','#F5A52499','#8B6CF699','#5b8bff99','#ff8a3d99','#3fdba499','#5fe4f799']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{r:{ticks:{display:false},grid:{color:t.grid}}}}});
+  STATE.charts.a3=new Chart(document.getElementById('a3'),{type:'bar',data:{labels:STATE.doctors.slice(0,8).map(d=>d.name.split(' ')[1]),datasets:[{data:STATE.doctors.slice(0,8).map(d=>d.patients),backgroundColor:'#8B6CF6',borderRadius:5}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:t.text,font:{size:9}},grid:{color:t.grid}},y:{ticks:{color:t.text,font:{size:9}},grid:{display:false}}}}});
+  STATE.charts.a4=new Chart(document.getElementById('a4'),{type:'line',data:{labels:['W1','W2','W3','W4','W5','W6'],datasets:[{data:[6.2,5.8,6.5,5.1,4.9,4.6],borderColor:'#12B981',backgroundColor:'rgba(18,185,129,.12)',fill:true,tension:.4,pointRadius:2,borderWidth:2.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:t.text,font:{size:9}},grid:{display:false}},y:{ticks:{color:t.text,font:{size:9}},grid:{color:t.grid}}}}});
+  STATE.charts.a5=new Chart(document.getElementById('a5'),{type:'doughnut',data:{labels:['Completed','Missed'],datasets:[{data:[82,18],backgroundColor:['#12B981','#F3454F'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'70%',plugins:{legend:{position:'bottom',labels:{color:t.text,font:{size:9},boxWidth:8}}}}});
+  STATE.charts.a6=new Chart(document.getElementById('a6'),{type:'doughnut',data:{labels:['Approved','Rejected','Pending'],datasets:[{data:[STATE.referrals.filter(r=>r.status==='Approved'||r.status==='Completed').length,STATE.referrals.filter(r=>r.status==='Rejected').length,STATE.referrals.filter(r=>r.status==='Pending').length],backgroundColor:['#12B981','#F3454F','#F5A524'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'70%',plugins:{legend:{position:'bottom',labels:{color:t.text,font:{size:9},boxWidth:8}}}}});
+  STATE.charts.a7=new Chart(document.getElementById('a7'),{type:'bar',data:{labels:STATE.departments.map(d=>d.name),datasets:[{data:STATE.departments.map(()=>rand(8,55)),backgroundColor:'#2F6FED',borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:t.text,font:{size:9.5}},grid:{display:false}},y:{ticks:{color:t.text,font:{size:9.5}},grid:{color:t.grid}}}}});
+}
+
+/* ---------------- REPORTS (PDF) ---------------- */
+const REPORT_ADMIT = [22,28,19,31,26,17,20];
+const REPORT_DISCHARGE = [18,24,20,26,22,15,19];
+function reportPeriodMeta(period){
+  const now=new Date();
+  const fmt=d=>d.toLocaleDateString('en-US',{day:'2-digit',month:'short',year:'numeric'});
+  if(period==='daily') return {label:'Daily Report', range:fmt(now), admits:REPORT_ADMIT[REPORT_ADMIT.length-1], discharges:REPORT_DISCHARGE[REPORT_DISCHARGE.length-1], days:1};
+  if(period==='weekly'){
+    const start=new Date(now); start.setDate(now.getDate()-6);
+    return {label:'Weekly Report', range:`${fmt(start)} – ${fmt(now)}`, admits:REPORT_ADMIT.reduce((a,b)=>a+b,0), discharges:REPORT_DISCHARGE.reduce((a,b)=>a+b,0), days:7};
+  }
+  const start=new Date(now); start.setDate(now.getDate()-29);
+  const weeklyAdmit=REPORT_ADMIT.reduce((a,b)=>a+b,0), weeklyDis=REPORT_DISCHARGE.reduce((a,b)=>a+b,0);
+  return {label:'Monthly Report', range:`${fmt(start)} – ${fmt(now)}`, admits:Math.round(weeklyAdmit*4.3), discharges:Math.round(weeklyDis*4.3), days:30};
+}
+function generateReport(period){
+  if(!window.jspdf){ toast('PDF library loading','Please try again in a moment.','warn'); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'pt', format:'a4'});
+  const meta = reportPeriodMeta(period);
+  const pts = STATE.patients, deps = STATE.departments, docs = STATE.doctors, refs = STATE.referrals, fus = STATE.followups;
+  const crit = pts.filter(p=>p.priority==='Critical');
+  const high = pts.filter(p=>p.priority==='High');
+  const med  = pts.filter(p=>p.priority==='Medium');
+  const low  = pts.filter(p=>p.priority==='Low');
+  const avgRisk = Math.round(pts.reduce((a,p)=>a+p.riskScore,0)/pts.length);
+  const avgOcc = Math.round(deps.reduce((a,d)=>a+d.pct,0)/deps.length);
+
+  const margin=40; let y=48;
+  doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(20,30,45);
+  doc.text('Sentinel HealthFlow', margin, y);
+  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(90,108,132);
+  doc.text('Sentinel General Hospital · Predict · Prioritize · Prevent', margin, y+16);
+  doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(30,40,60);
+  doc.text(meta.label, margin, y+40);
+  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(90,108,132);
+  doc.text(`Period: ${meta.range}`, margin, y+56);
+  doc.text(`Generated: ${new Date().toLocaleString('en-US')}`, margin, y+70);
+  y += 92;
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(20,30,45);
+  doc.text('Hospital Overview', margin, y); y+=8;
+  doc.autoTable({
+    startY:y, margin:{left:margin,right:margin}, theme:'grid',
+    head:[['Metric','Value']],
+    body:[
+      ['Total Active Patients', String(pts.length)],
+      ['Critical / High / Medium / Low', `${crit.length} / ${high.length} / ${med.length} / ${low.length}`],
+      ['Average Risk Score', String(avgRisk)],
+      ['Average Department Occupancy', avgOcc+'%'],
+      [`Admissions (${meta.days===1?'today':'period'})`, String(meta.admits)],
+      [`Discharges (${meta.days===1?'today':'period'})`, String(meta.discharges)],
+      ['Doctors On Staff', String(docs.length)],
+      ['Pending Referrals', String(refs.filter(r=>r.status==='Pending').length)],
+      ['Follow-ups Scheduled', String(fus.length)]
+    ],
+    styles:{fontSize:9, cellPadding:5}, headStyles:{fillColor:[47,111,237]}
+  });
+  y = doc.lastAutoTable.finalY + 24;
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(20,30,45);
+  doc.text('Department Status', margin, y); y+=8;
+  doc.autoTable({
+    startY:y, margin:{left:margin,right:margin}, theme:'grid',
+    head:[['Department','Occupancy','Capacity %','Doctors','Nurses','Status']],
+    body:deps.map(d=>[d.name, `${d.occupancy}/${d.cap}`, d.pct+'%', String(d.doctors), String(d.nurses), d.status.toUpperCase()]),
+    styles:{fontSize:9, cellPadding:5}, headStyles:{fillColor:[47,111,237]}
+  });
+  y = doc.lastAutoTable.finalY + 24;
+
+  if(y > 680){ doc.addPage(); y=48; }
+  doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(20,30,45);
+  doc.text('Critical & High Priority Patients', margin, y); y+=8;
+  const topRisk = pts.slice(0,15);
+  doc.autoTable({
+    startY:y, margin:{left:margin,right:margin}, theme:'grid',
+    head:[['Patient','Age','Dept','Doctor','Risk Score','Priority','Status']],
+    body:topRisk.map(p=>[p.name, String(p.age), p.dept, p.doctor, String(p.riskScore), p.priority, p.status]),
+    styles:{fontSize:8.5, cellPadding:4.5}, headStyles:{fillColor:[47,111,237]}
+  });
+  y = doc.lastAutoTable.finalY + 24;
+
+  if(y > 640){ doc.addPage(); y=48; }
+  doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(20,30,45);
+  doc.text('Referrals Summary', margin, y); y+=8;
+  doc.autoTable({
+    startY:y, margin:{left:margin,right:margin}, theme:'grid',
+    head:[['Status','Count']],
+    body:['Pending','Approved','Rejected','Completed'].map(s=>[s, String(refs.filter(r=>r.status===s).length)]),
+    styles:{fontSize:9, cellPadding:5}, headStyles:{fillColor:[47,111,237]}
+  });
+  y = doc.lastAutoTable.finalY + 24;
+
+  if(y > 640){ doc.addPage(); y=48; }
+  doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(20,30,45);
+  doc.text('Doctor Workload (Top 10)', margin, y); y+=8;
+  const topDocs=[...docs].sort((a,b)=>b.patients-a.patients).slice(0,10);
+  doc.autoTable({
+    startY:y, margin:{left:margin,right:margin}, theme:'grid',
+    head:[['Doctor','Specialty','Department','Patients','Status','Rating']],
+    body:topDocs.map(d=>[d.name, d.specialty, d.dept, String(d.patients), d.status, String(d.rating)]),
+    styles:{fontSize:8.5, cellPadding:4.5}, headStyles:{fillColor:[47,111,237]}
+  });
+
+  const pageCount = doc.internal.getNumberOfPages();
+  for(let i=1;i<=pageCount;i++){
+    doc.setPage(i);
+    doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(140,150,165);
+    doc.text(`Sentinel HealthFlow · ${meta.label} · Page ${i} of ${pageCount}`, margin, 812);
+  }
+
+  const fname = `sentinel-healthflow-${period}-report-${new Date().toISOString().slice(0,10)}.pdf`;
+  doc.save(fname);
+  toast('Report ready', `${meta.label} downloaded as PDF.`, 'success');
+}
+
+/* ---------------- SETTINGS ---------------- */
+function renderSettings(){
+  const el=document.getElementById('page-settings');
+  el.innerHTML=`
+    <div class="two-col">
+      <div class="card">
+        <h4 style="font-size:13.5px;margin-bottom:14px;">Workspace Profile</h4>
+        <div class="field"><label>Hospital Name</label><input value="Sentinel General Hospital"></div>
+        <div class="field"><label>Administrator</label><input value="Dr. R. Sharma"></div>
+        <div class="field"><label>Time Zone</label><select><option>IST (UTC+5:30)</option><option>UTC</option><option>EST</option></select></div>
+        <button class="btn btn-primary" onclick="toast('Settings saved','Your workspace preferences were updated.','success')">${icon('check')} Save Changes</button>
+      </div>
+      <div class="card">
+        <h4 style="font-size:13.5px;margin-bottom:14px;">Appearance</h4>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border-soft);">
+          <span style="font-size:12.5px;">Dark Mode</span>
+          <button class="btn btn-sm" onclick="toggleTheme()">${icon('moon')} Toggle</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border-soft);">
+          <span style="font-size:12.5px;">Notification Alerts</span><span class="pill low">Enabled</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;">
+          <span style="font-size:12.5px;">AI Insight Frequency</span><span class="pill neutral">Real-time</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------------- AI ASSISTANT ---------------- */
+function chatPanelHTML(){
+  return `
+    <div class="chat-head">
+      <div style="width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--blue),var(--cyan));display:flex;align-items:center;justify-content:center;">${icon('zap')}</div>
+      <div><b>Sentinel AI</b><br><span>● online</span></div>
+      <button class="close-x" style="margin-left:auto;" onclick="toggleChat(false)">${icon('x')}</button>
+    </div>
+    <div class="chat-body" id="chatBody">
+      <div class="msg bot">Hello, I am Sentinel AI. I can help you check hospital status, identify high-risk patients, or predict resource needs. What would you like to know?</div>
+    </div>
+    <div class="chat-suggest">
+      ${["Who needs immediate attention?","Which ward is overloaded?","Show ICU status","Predict next six hours","Recommend bed allocation"].map(q=>`<div class="chat-chip" onclick="askAI('${q.replace(/'/g,"\\'")}')" style="cursor:pointer;">${q}</div>`).join('')}
+    </div>
+    <div class="chat-input-row">
+      <input id="chatInput" placeholder="Ask Sentinel AI…" onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="chat-send" onclick="sendChat()">${icon('send')}</button>
+    </div>
+  `;
+}
+function toggleChat(force){
+  const p=document.getElementById('chatPanel');
+  const willOpen = force!==undefined? force : !p.classList.contains('active');
+  if(willOpen){ p.innerHTML=chatPanelHTML(); p.classList.add('active'); }
+  else p.classList.remove('active');
+}
+function sendChat(){
+  const input=document.getElementById('chatInput');
+  const val=input.value.trim(); if(!val) return;
+  askAI(val); input.value='';
+}
+function askAI(q){
+  const body=document.getElementById('chatBody');
+  body.innerHTML += `<div class="msg user">${q}</div>`;
+  body.scrollTop=body.scrollHeight;
+  setTimeout(()=>{
+    body.innerHTML += `<div class="msg bot">${answerAI(q)}</div>`;
+    body.scrollTop=body.scrollHeight;
+  },500);
+}
+function answerAI(q){
+  const ql=q.toLowerCase();
+  const icu=STATE.departments.find(d=>d.name==="ICU");
+  const crit=STATE.patients.filter(p=>p.priority==="Critical");
+  const busiest=[...STATE.departments].sort((a,b)=>b.pct-a.pct)[0];
+  if(ql.includes('immediate')||ql.includes('attention')||ql.includes('urgent')){
+    return `There ${crit.length===1?'is':'are'} <b>${crit.length} critical patient(s)</b> requiring immediate attention, including <b>${crit[0]?.name||'—'}</b> (risk score ${crit[0]?.riskScore||'-'}) in ${crit[0]?.dept||'—'}.`;
+  }
+  if(ql.includes('overload')||ql.includes('busiest')||ql.includes('which ward')){
+    return `<b>${busiest.name}</b> is currently the most loaded department at <b>${busiest.pct}%</b> utilization (${busiest.occupancy}/${busiest.cap} beds). Consider redistributing incoming admissions.`;
+  }
+  if(ql.includes('icu')){
+    return `ICU is at <b>${icu.pct}% occupancy</b> (${icu.occupancy}/${icu.cap} beds), staffed by ${icu.doctors} doctors and ${icu.nurses} nurses. Status: <b>${icu.status.toUpperCase()}</b>.`;
+  }
+  if(ql.includes('predict')||ql.includes('six hours')||ql.includes('forecast')){
+    return `Forecast for the next 6 hours: Emergency inflow <b>+18 patients</b>, ICU trending toward <b>98% occupancy</b>. Recommend opening overflow capacity in Ward B proactively.`;
+  }
+  if(ql.includes('bed')||ql.includes('allocation')){
+    const under=[...STATE.departments].sort((a,b)=>a.pct-b.pct)[0];
+    return `Recommend allocating new admissions to <b>${under.name}</b>, currently at only ${under.pct}% capacity, to balance load across the hospital.`;
+  }
+  if(ql.includes('doctor')){
+    const avail=STATE.doctors.filter(d=>d.status==='Available').length;
+    return `There are currently <b>${avail} doctors available</b> out of ${STATE.doctors.length} on staff today.`;
+  }
+  if(ql.includes('referral')){
+    return `There are <b>${STATE.referrals.filter(r=>r.status==='Pending').length} pending referrals</b> awaiting approval right now.`;
+  }
+  return `Based on current hospital data: ${STATE.patients.length} active patients, ${crit.length} critical cases, and ${busiest.name} is the department under the most pressure. Ask me about ICU status, bed allocation, or high-risk patients for more detail.`;
+}
+
+/* ---------------- THEME ---------------- */
+function toggleTheme(){
+  const html=document.documentElement;
+  const next = html.dataset.theme==='light' ? 'dark' : 'light';
+  html.dataset.theme=next;
+  document.getElementById('themeIcon').innerHTML = next==='light'? ICON.sun : ICON.moon;
+  RENDERERS[STATE.page]();
+}
+
+/* ---------------- LOGIN ---------------- */
+let SELECTED_ROLE='Doctor';
+function initLogin(){
+  document.querySelectorAll('.role-opt').forEach(opt=>{
+    opt.addEventListener('click',()=>{
+      document.querySelectorAll('.role-opt').forEach(o=>o.classList.remove('active'));
+      opt.classList.add('active'); SELECTED_ROLE=opt.dataset.role;
+    });
+  });
+  document.getElementById('loginBtn').addEventListener('click',attemptLogin);
+  document.getElementById('guestBtn').addEventListener('click',()=>{
+    SELECTED_ROLE='Guest';
+    completeLogin('Guest User');
+  });
+  ['loginEmail','loginPass'].forEach(id=>{
+    document.getElementById(id).addEventListener('keydown',e=>{ if(e.key==='Enter') attemptLogin(); });
+  });
+}
+function attemptLogin(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const pass=document.getElementById('loginPass').value.trim();
+  const err=document.getElementById('loginErr');
+  if(!email||!pass){ err.classList.add('show'); return; }
+  err.classList.remove('show');
+  const btn=document.getElementById('loginBtn');
+  const original=btn.textContent;
+  btn.disabled=true; btn.textContent='Signing in…';
+  const displayName = email.includes('@') ? email.split('@')[0].split(/[.\-_]/).map(s=>s[0]?.toUpperCase()+s.slice(1)).join(' ') : 'Doctor';
+  setTimeout(()=>{
+    btn.disabled=false; btn.textContent=original;
+    completeLogin(displayName);
+  },850);
+}
+function completeLogin(name){
+  document.getElementById('loginScreen').classList.add('hidden');
+  const initialsTxt = name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase() || 'DR';
+  document.getElementById('userAvatar').textContent = initialsTxt;
+  document.getElementById('userAvatar').title = `${name} · ${SELECTED_ROLE}`;
+  document.getElementById('userMenuAvatar').textContent = initialsTxt;
+  document.getElementById('userMenuName').textContent = name;
+  document.getElementById('userMenuRole').textContent = SELECTED_ROLE;
+  setTimeout(()=>toast(`Welcome, ${name.split(' ')[0]}`, `Signed in as ${SELECTED_ROLE} · ICU occupancy trending high, check Digital Twin.`,'info'),500);
+}
+
+/* ---------------- LOGOUT ---------------- */
+function toggleUserMenu(force){
+  const m=document.getElementById('userMenu');
+  const willOpen = force!==undefined? force : !m.classList.contains('open');
+  m.classList.toggle('open', willOpen);
+}
+document.addEventListener('click', (e)=>{
+  const wrap=document.getElementById('userMenuWrap');
+  if(wrap && !wrap.contains(e.target)) toggleUserMenu(false);
+});
+function logout(){
+  toggleUserMenu(false);
+  toggleChat(false);
+  document.getElementById('loginScreen').classList.remove('hidden');
+  const email=document.getElementById('loginEmail'); if(email) email.value='';
+  const pass=document.getElementById('loginPass'); if(pass) pass.value='';
+  const err=document.getElementById('loginErr'); if(err) err.classList.remove('show');
+  document.getElementById('userAvatar').textContent='DR';
+  document.getElementById('userMenuAvatar').textContent='DR';
+  document.getElementById('userMenuName').textContent='Guest User';
+  document.getElementById('userMenuRole').textContent='Guest';
+}
+
+/* ---------------- CLOCK ---------------- */
+function tickClock(){
+  const now=new Date();
+  document.getElementById('clockBox').innerHTML = `${now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}<span style="opacity:.6">${now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span>`;
+}
+
+/* ---------------- INIT ---------------- */
+const RENDERERS={
+  dashboard:renderDashboard, patients:renderPatients, risk:renderRisk, queue:renderQueue,
+  twin:renderTwin, resources:renderResources, referrals:renderReferrals, followups:renderFollowups,
+  analytics:renderAnalytics, settings:renderSettings
+};
+
+function boot(){
+  initData();
+  renderNav();
+  renderDashboard();
+  tickClock(); setInterval(tickClock,30000);
+  document.getElementById('themeToggle').addEventListener('click',toggleTheme);
+  document.getElementById('hamburgerBtn').addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('open'));
+  document.getElementById('chatFab').addEventListener('click',()=>toggleChat());
+  document.getElementById('notifBtn').addEventListener('click',()=>toast('3 new alerts','ICU capacity, 2 pending referrals, 1 critical patient.','warn'));
+  document.getElementById('globalSearch').addEventListener('keydown',e=>{
+    if(e.key==='Enter'){ goPage('patients'); setTimeout(()=>{document.getElementById('ptSearch').value=e.target.value; STATE.patientFilter.search=e.target.value.toLowerCase(); paintPatientTable();},50); }
+  });
+  initLogin();
+}
+boot();
+
+</script>
+</body>
+</html>
